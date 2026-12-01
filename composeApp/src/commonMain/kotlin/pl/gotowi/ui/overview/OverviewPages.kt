@@ -70,6 +70,7 @@ fun DashboardPage(
                 Text("${part.earned} / ${part.max}", fontWeight = FontWeight.Bold)
             }
             LinearProgressIndicator(
+                trackColor = MaterialTheme.colorScheme.primaryContainer,
                 progress = { part.earned.toFloat() / part.max },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).described(label),
             )
@@ -86,6 +87,16 @@ fun PlanCardPage(
 ) {
     Caption("Household plan card")
     Title(plan.household.name)
+    val latest = plan.rehearsals.maxOfOrNull { it.performedAt }
+    if (latest == null) {
+        Caption("Last rehearsed: Not yet")
+    } else {
+        val dates = rehearsalDates(latest)
+        Column {
+            Caption("Last rehearsed: ${dates.last}")
+            Caption("Rehearse again by: ${dates.next}")
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle("Agreed actions")
         if (state.questions.isEmpty()) Caption("Add places, contacts or responsibilities in the plan editor.")

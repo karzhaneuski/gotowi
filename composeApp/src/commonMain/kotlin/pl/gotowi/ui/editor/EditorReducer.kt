@@ -4,6 +4,8 @@ import pl.gotowi.app.Effect
 import pl.gotowi.app.Reduction
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.AnswerOption
+import pl.gotowi.domain.model.Member
+import pl.gotowi.domain.model.Question
 import pl.gotowi.domain.model.QuestionKey
 
 /** Household editor actions, including edits to the currently open form. */
@@ -43,6 +45,12 @@ sealed interface EditorIntent {
     /** Start a private rehearsal if members and questions are available. */
     data object Drill : EditorIntent
 
+    /** Begin the first private turn for the selected household members, in household order. */
+    data class StartWith(
+        val participants: List<Member>,
+        val questions: List<Question>,
+    ) : EditorIntent
+
     /** Open the most recent completed rehearsal. */
     data object Review : EditorIntent
 
@@ -78,6 +86,10 @@ fun reduce(
                     intent.form.copy(checked = !intent.form.checked),
                 )
             is EditorIntent.Decide -> Effect.Resolve(intent.key, intent.option.ref)
+            is EditorIntent.StartWith -> {
+                if (intent.participants.isEmpty() || intent.questions.isEmpty()) return Reduction(state)
+                Effect.Push(Screen.Drill(intent.participants, intent.questions))
+            }
             EditorIntent.Drill -> Effect.StartDrill
             EditorIntent.Review -> Effect.Review
             EditorIntent.Readiness -> Effect.OpenDashboard

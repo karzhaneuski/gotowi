@@ -1,13 +1,9 @@
 package pl.gotowi.ui.rehearsal
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,33 +12,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.Answer
+import pl.gotowi.domain.model.AnswerOption
 import pl.gotowi.domain.model.OptionRef
-import pl.gotowi.domain.model.OutcomeType
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.model.Question
+import pl.gotowi.domain.model.QuestionOutcome
 import pl.gotowi.ui.Action
 import pl.gotowi.ui.Caption
-import pl.gotowi.ui.Clay
-import pl.gotowi.ui.Mist
 import pl.gotowi.ui.Panel
 import pl.gotowi.ui.Pine
 import pl.gotowi.ui.SectionTitle
 import pl.gotowi.ui.Title
-import pl.gotowi.ui.corners
 import pl.gotowi.ui.prompt
-
-private fun OutcomeType.label() =
-    when (this) {
-        OutcomeType.DISAGREEMENT -> "Different answers"
-        OutcomeType.SOMEONE_DOESNT_KNOW -> "Someone didn’t know"
-        OutcomeType.PLAN_MISSING_ANSWER -> "Plan answer missing"
-        OutcomeType.AGREED_BUT_DIFFERS_FROM_PLAN -> "Agreed on a different answer"
-        OutcomeType.AGREED_AND_MATCHES_PLAN -> "Agreed with the plan"
-    }
 
 @Composable
 fun RevealPage(
@@ -51,75 +35,83 @@ fun RevealPage(
     questions: List<Question>,
     send: (RevealIntent) -> Unit,
 ) {
-    val outcomes = plan.rehearsals.last().outcomes
-    val outcome = outcomes[state.index]
-    val current = questions.firstOrNull { it.key == outcome.question }
-    val match = outcome.type == OutcomeType.AGREED_AND_MATCHES_PLAN
-    val options = current?.options.orEmpty()
-
-    fun label(ref: OptionRef) = options.firstOrNull { it.ref == ref }?.label ?: "Former plan option"
-    Caption("Rehearsal results · ${state.index + 1} of ${outcomes.size}")
-    Title(current?.prompt() ?: Question(outcome.question, "a former household member or pet", emptyList()).prompt())
-    Box {
-        Surface(color = if (match) Mist else Color(0xFFF9E5D6), shape = corners) {
-            Text(
-                outcome.type.label(),
-                Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                color = if (match) Pine else Clay,
-            )
-        }
+    val result = plan.rehearsals.last()
+    val index = state.detailIndex
+    if (index == null) {
+        RehearsalSummary(plan.household.name, result.outcomes, questions, send)
+        return
     }
+    val outcome = result.outcomes[index]
+    val question = questions.reviewQuestion(outcome.question)
+    val selected = plan.decisions.firstOrNull { it.question == question.key }?.option
+    Caption("Rehearsal results · ${index + 1} of ${result.outcomes.size}")
+    Title(question.prompt())
+    OutcomeBadge(outcome.type)
     Panel {
         for (response in outcome.answers) {
-            val name =
-                plan.household.members
-                    .firstOrNull { it.id == response.memberId }
-                    ?.name ?: "Former member"
-            val answer =
-                when (val value = response.answer) {
-                    is Answer.Chosen -> label(value.option)
-                    Answer.DontKnow -> "I don’t know"
+            val name = plan.household.members.nameOf(response.memberId)
+            val chosen = response.answer as? Answer.Chosen
+            val label =
+                if (chosen == null) {
+                    "I don’t know"
+                } else {
+                    question.options.firstOrNull { it.ref == chosen.option }?.label ?: "Former plan option"
                 }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text(answer, Modifier.weight(1.4f))
-            }
+            MemberRow(name, label, matches = chosen != null && chosen.option == selected)
         }
-        if (outcome.hasDontKnow) Caption("At least one person was unsure.")
+        for (absent in absentMembers(plan.household.members, result.participants)) {
+            MemberRow(absent.name, "Not rehearsed", matches = false)
+        }
+        consequence(outcome, plan.household.members, question.subjectName)?.let { Text(it, color = Pine) }
     }
-    val selected = plan.decisions.firstOrNull { it.question == outcome.question }?.option
-    if (options.isNotEmpty()) {
+    if (question.options.isNotEmpty()) {
         SectionTitle("Agree on a plan answer")
-        Caption(if (selected == null) "No answer saved yet." else "Saved in plan · ${label(selected)}")
-        val suggested = options.filter { it.ref in outcome.chosenOptions || it.ref == selected }
-        val visible = suggested.ifEmpty { options }
-        for (option in visible) {
-            Action(option.label) { send(RevealIntent.Agree(option)) }
-        }
-        val others = options - visible.toSet()
-        if (others.isNotEmpty()) {
-            var expanded by remember(outcome.question) { mutableStateOf(false) }
-            Box {
-                TextButton({ expanded = true }) { Text("Choose another answer") }
-                DropdownMenu(expanded, { expanded = false }) {
-                    for (option in others) {
-                        DropdownMenuItem(text = { Text(option.label) }, onClick = {
-                            expanded = false
-                            send(RevealIntent.Agree(option))
-                        })
-                    }
-                }
-            }
-        }
-        if (outcome.question in state.saved) Text("Decision saved", color = Pine)
+        PlanChoices(question, outcome, selected) { send(RevealIntent.Agree(it, index)) }
+        if (question.key in state.saved) Caption("Decision saved")
     } else {
         Caption("This question has no current options. Add entries in the plan editor to decide it again.")
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton({ send(RevealIntent.Show(state.index - 1)) }, enabled = state.index > 0) { Text("Previous") }
-        TextButton({
-            send(RevealIntent.Show(state.index + 1))
-        }, enabled = state.index < outcomes.lastIndex) { Text("Next question") }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton({ send(RevealIntent.Show(index - 1)) }, enabled = index > 0) { Text("Previous") }
+        TextButton({ send(RevealIntent.Show(index + 1)) }, enabled = index < result.outcomes.lastIndex) { Text("Next") }
+        TextButton({ send(RevealIntent.Summary) }) { Text("Summary") }
     }
-    Action("View readiness", primary = true) { send(RevealIntent.Readiness) }
+    val action = primaryAction(index, result.outcomes.lastIndex)
+    Action(action.label, primary = true) { send(action.intent) }
+}
+
+@Composable
+private fun MemberRow(
+    name: String,
+    answer: String,
+    matches: Boolean,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.weight(1.4f)) {
+            Text(answer)
+            if (matches) Text("✓ matches plan", color = Pine, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun PlanChoices(
+    question: Question,
+    outcome: QuestionOutcome,
+    selected: OptionRef?,
+    choose: (AnswerOption) -> Unit,
+) {
+    val options = question.options
+    val suggested = options.filter { it.ref in outcome.chosenOptions || it.ref == selected }
+    val visible = suggested.ifEmpty { options }
+    var expanded by remember(question.key) { mutableStateOf(false) }
+    val shown = if (expanded) options else visible
+    for (option in shown) {
+        val saved = option.ref == selected
+        Action(option.label, primary = saved, selected = saved) { choose(option) }
+    }
+    if (visible.size < options.size) {
+        TextButton({ expanded = !expanded }) { Text(if (expanded) "Show fewer options" else "Choose another answer") }
+    }
 }

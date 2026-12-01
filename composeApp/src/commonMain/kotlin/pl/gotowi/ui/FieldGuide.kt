@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -114,9 +115,13 @@ fun Action(
     label: String,
     primary: Boolean = false,
     enabled: Boolean = true,
+    selected: Boolean? = null,
     onClick: () -> Unit,
 ) {
-    val modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    val modifier =
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+            if (selected != null) this.selected = selected
+        }
     if (primary) {
         Button(onClick, modifier, enabled = enabled, shape = corners) { Text(label, fontSize = 16.sp) }
     } else {

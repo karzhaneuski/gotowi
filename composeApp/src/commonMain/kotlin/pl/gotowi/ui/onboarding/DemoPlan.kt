@@ -21,6 +21,7 @@ import pl.gotowi.domain.model.SupplyItem
 import pl.gotowi.domain.model.SupplyItemId
 import pl.gotowi.domain.model.Timestamp
 import pl.gotowi.domain.rehearsal.RehearsalEngine
+import kotlin.time.Duration.Companion.days
 
 fun demoPlan(
     engine: RehearsalEngine,
@@ -68,20 +69,25 @@ fun demoPlan(
                 QuestionTopic.OUTSIDE_TOWN_CONTACT -> OptionRef.ContactOption(ContactId("ewa"))
             }
         val agreed = question.options.first { it.ref == target }.ref
-        val meetingQuestion = question.key.topic == QuestionTopic.MEETING_POINT_NEAR_HOME
         plan = engine.resolve(plan, question.key, agreed)
         for (member in members) {
+            val alternative =
+                when (question.key.topic) {
+                    QuestionTopic.MEETING_POINT_NEAR_HOME -> OptionRef.PlaceOption(PlaceId("square"))
+                    QuestionTopic.OUTSIDE_TOWN_CONTACT -> OptionRef.ContactOption(ContactId("jan"))
+                    else -> null
+                }
             val answer =
                 when {
-                    meetingQuestion && member.id == MemberId("piotr") ->
-                        Answer.Chosen(
-                            question.options.first { it.ref == OptionRef.PlaceOption(PlaceId("square")) }.ref,
-                        )
-                    meetingQuestion && member.id == MemberId("zosia") -> Answer.DontKnow
+                    alternative != null && member.id == MemberId("piotr") ->
+                        Answer.Chosen(question.options.first { it.ref == alternative }.ref)
+                    question.key.topic == QuestionTopic.NEAREST_SHELTER && member.id == MemberId("zosia") ->
+                        Answer.DontKnow
                     else -> Answer.Chosen(agreed)
                 }
             answers += MemberAnswer(member.id, question.key, answer)
         }
     }
-    return plan.copy(rehearsals = listOf(engine.evaluate(plan, members.map { it.id }, answers, now)))
+    val lastRehearsal = Timestamp(now.epochMillis - 165.days.inWholeMilliseconds)
+    return plan.copy(rehearsals = listOf(engine.evaluate(plan, members.map { it.id }, answers, lastRehearsal)))
 }

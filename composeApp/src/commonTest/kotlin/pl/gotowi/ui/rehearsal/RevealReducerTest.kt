@@ -6,30 +6,47 @@ import pl.gotowi.domain.Fixtures
 import pl.gotowi.domain.rehearsal.DefaultRehearsalEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class RevealReducerTest {
     private val questions = DefaultRehearsalEngine().questionsFor(Fixtures.completePlan).take(2)
-    private val first = Screen.Reveal(questions.map { it.key }, questions)
+    private val summary = Screen.Reveal(questions.map { it.key }, questions)
+    private val first = summary.copy(index = 1)
+    private val last = summary.copy(index = 2)
 
     @Test
-    fun nextPreviousAndBounds() {
-        val second = reduce(first, RevealIntent.Show(1)).state
-        assertEquals(1, second.index)
-        assertEquals(first, reduce(second, RevealIntent.Show(0)).state)
+    fun summaryLinksOpenAnyQuestionAndDetailsReturnToSummary() {
+        assertNull(summary.detailIndex)
+        assertEquals(Effect.Push(last), reduce(summary, RevealIntent.Show(1)).effect)
+        assertEquals(first, reduce(last, RevealIntent.Show(0)).state)
+        assertEquals(last, reduce(first, RevealIntent.Show(1)).state)
+        assertEquals(Effect.Back, reduce(last, RevealIntent.Summary).effect)
+        assertEquals(last, reduce(last, RevealIntent.Show(2)).state)
         assertEquals(first, reduce(first, RevealIntent.Show(-1)).state)
-        assertEquals(second, reduce(second, RevealIntent.Show(2)).state)
-        assertEquals(Effect.OpenDashboard, reduce(second, RevealIntent.Readiness).effect)
+    }
+
+    @Test
+    fun primaryAdvancesUntilTheLastQuestionIncludingSingleQuestionReviews() {
+        assertEquals(ReviewAction("Next question", RevealIntent.Show(1)), primaryAction(0, 1))
+        assertEquals(ReviewAction("View readiness", RevealIntent.Readiness), primaryAction(1, 1))
+        assertEquals(primaryAction(1, 1), primaryAction(0, 0))
+        assertNull(reduce(first, RevealIntent.Readiness).effect)
+        assertEquals(Effect.OpenDashboard, reduce(last, RevealIntent.Readiness).effect)
     }
 
     @Test
     fun resolutionUsesTheCurrentQuestionAndMarksItSavedOnlyAfterSuccess() {
-        val q = questions.first()
+        val q = questions.last()
         val option = q.options.first()
-        val result = reduce(first, RevealIntent.Agree(option))
-        assertEquals(first, result.state)
-        assertEquals(Effect.Resolve(q.key, option.ref, Effect.Replace(first.copy(saved = setOf(q.key)))), result.effect)
-        assertNull(reduce(first, RevealIntent.Agree(questions.last().options.first())).effect)
-        assertNull(reduce(first.copy(questions = emptyList()), RevealIntent.Agree(option)).effect)
+        val result = reduce(last, RevealIntent.Agree(option, 1))
+        assertEquals(last, result.state)
+        val effect = assertIs<Effect.Resolve>(result.effect)
+        assertEquals(q.key, effect.key)
+        assertEquals(option.ref, effect.option)
+        assertEquals(Effect.Replace(last.copy(saved = setOf(q.key))), effect.onSuccess)
+        assertNull(reduce(last, RevealIntent.Agree(option, 0)).effect)
+        assertNull(reduce(first, RevealIntent.Agree(option, 0)).effect)
+        assertNull(reduce(last.copy(questions = emptyList()), RevealIntent.Agree(option, 1)).effect)
     }
 }

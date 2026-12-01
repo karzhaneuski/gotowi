@@ -27,6 +27,7 @@ import pl.gotowi.ui.SectionTitle
 import pl.gotowi.ui.Title
 import pl.gotowi.ui.described
 import pl.gotowi.ui.prompt
+import pl.gotowi.ui.rehearsal.AttendanceDialog
 
 @Composable
 fun EditorPage(
@@ -42,7 +43,14 @@ fun EditorPage(
             Caption(if (demo) "Demo household" else "Household plan")
             Title(plan.household.name)
             val canRehearse = questions.isNotEmpty() && plan.household.members.isNotEmpty()
-            Action("Start rehearsal", primary = true, enabled = canRehearse) { send(EditorIntent.Drill) }
+            var selecting by remember { mutableStateOf(false) }
+            Action("Start rehearsal", primary = true, enabled = canRehearse) { selecting = true }
+            if (selecting) {
+                AttendanceDialog(plan.household.members, dismiss = { selecting = false }) { participants ->
+                    selecting = false
+                    send(EditorIntent.StartWith(participants, questions))
+                }
+            }
             if (!canRehearse) Caption("Add a member and a meeting place to start your first rehearsal.")
             if (plan.rehearsals
                     .lastOrNull()
