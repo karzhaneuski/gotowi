@@ -6,8 +6,10 @@ import pl.gotowi.domain.Fixtures
 import pl.gotowi.domain.rehearsal.DefaultRehearsalEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RevealReducerTest {
     private val questions = DefaultRehearsalEngine().questionsFor(Fixtures.completePlan).take(2)
@@ -48,5 +50,31 @@ class RevealReducerTest {
         assertNull(reduce(last, RevealIntent.Agree(option, 0)).effect)
         assertNull(reduce(first, RevealIntent.Agree(option, 0)).effect)
         assertNull(reduce(last.copy(questions = emptyList()), RevealIntent.Agree(option, 1)).effect)
+    }
+
+    @Test
+    fun confirmationRequiresEveryConflictToBeSavedAndRestartsWithSelectedMembers() {
+        val members = listOf(Fixtures.anna)
+        val again = RevealIntent.RehearseAgain(members)
+        val page = first.copy(conflicts = questions.map { it.key }.toSet())
+        assertFalse(first.readyToConfirm)
+        assertNull(reduce(page, again).effect)
+
+        fun save(
+            state: Screen.Reveal,
+            position: Int,
+        ): Screen.Reveal {
+            val detail = state.copy(index = position + 1)
+            val update = reduce(detail, RevealIntent.Agree(questions[position].options.first()))
+            assertEquals(detail, update.state)
+            val success = assertIs<Effect.Resolve>(update.effect).onSuccess
+            return assertIs<Screen.Reveal>(assertIs<Effect.Replace>(success).screen)
+        }
+        val partial = save(page, 1)
+        assertFalse(partial.readyToConfirm)
+        val complete = save(partial, 0)
+        assertTrue(complete.readyToConfirm)
+        assertNull(reduce(complete, RevealIntent.RehearseAgain(emptyList())).effect)
+        assertEquals(Effect.RestartDrill(Screen.Drill(members, questions)), reduce(complete, again).effect)
     }
 }

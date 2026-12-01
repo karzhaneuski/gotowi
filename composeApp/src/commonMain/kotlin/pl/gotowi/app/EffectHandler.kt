@@ -1,5 +1,6 @@
 package pl.gotowi.app
 
+import pl.gotowi.domain.model.OutcomeType
 import pl.gotowi.ui.editor.applyEntry
 
 /** Interprets reducer commands using the current plan, domain services and navigation stack. */
@@ -24,6 +25,7 @@ class EffectHandler(
                 navigator.reset(Screen.Editor(), Screen.Dashboard(services.scorer.score(plan, now), days))
             }
             Effect.OpenCard -> navigator.push(Screen.Card(questions()))
+            is Effect.RestartDrill -> navigator.reset(Screen.Editor(), effect.drill)
             Effect.Review -> reveal(replace = false)
             is Effect.SavePlan -> session.save(effect.plan) { execute(effect.onSuccess) }
             is Effect.SaveEntry -> {
@@ -46,14 +48,21 @@ class EffectHandler(
     }
 
     private fun reveal(replace: Boolean) {
-        val keys =
+        val outcomes =
             plan.rehearsals
                 .lastOrNull()
                 ?.outcomes
                 .orEmpty()
-                .map { it.question }
-        if (keys.isEmpty()) return
-        val page = Screen.Reveal(keys, questions())
+        if (outcomes.isEmpty()) return
+        val questions = questions()
+        val currentKeys = questions.map { it.key }.toSet()
+        val conflicts = outcomes.filter { it.type != OutcomeType.AGREED_AND_MATCHES_PLAN && it.question in currentKeys }
+        val page =
+            Screen.Reveal(
+                outcomes.map { it.question },
+                questions,
+                conflicts = conflicts.map { it.question }.toSet(),
+            )
         if (replace) navigator.replace(page) else navigator.push(page)
     }
 }

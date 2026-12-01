@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import java.util.Locale
 
 plugins {
@@ -17,6 +18,15 @@ kotlin {
 
     androidTarget()
     jvm()
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser {
+            commonWebpackConfig {
+                outputFileName = "gotowi.js"
+            }
+        }
+        binaries.executable()
+    }
 
     applyDefaultHierarchyTemplate()
     sourceSets {
@@ -145,6 +155,7 @@ tasks.register("countLoc") {
         locPerSourceSet.forEach { (name, loc) -> println("  ${name.padEnd(16)}${loc.toString().padStart(7)}") }
         println("  ${"production".padEnd(16)}${total.toString().padStart(7)}")
         println("  ${"tests".padEnd(16)}${(locPerSourceSet.values.sum() - total).toString().padStart(7)}")
+        println("Web-specific production code (wasmJsMain / all *Main): ${percent(production["wasmJsMain"] ?: 0)}%")
         println("Shared by all targets (commonMain / all *Main): ${percent(common)}%")
         println("Shared by Android & Desktop ((commonMain + nonWebMain) / all *Main): ${percent(nonWeb)}%")
     }

@@ -33,6 +33,10 @@ sealed interface Effect {
 
     data object Review : Effect
 
+    data class RestartDrill(
+        val drill: Screen.Drill,
+    ) : Effect
+
     data class SavePlan(
         val plan: Plan,
         val onSuccess: Effect,

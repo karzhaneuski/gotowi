@@ -24,6 +24,12 @@ class Navigator {
     }
 
     fun pop() {
-        if (canPop) stack = stack.dropLast(1)
+        if (!canPop) return
+        val leaving = screen
+        stack = stack.dropLast(1)
+        val parent = screen
+        if (leaving is Screen.Reveal && parent is Screen.Reveal) {
+            replace(parent.copy(saved = parent.saved + leaving.saved))
+        }
     }
 }

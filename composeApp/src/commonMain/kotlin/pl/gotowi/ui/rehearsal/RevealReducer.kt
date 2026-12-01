@@ -4,6 +4,7 @@ import pl.gotowi.app.Effect
 import pl.gotowi.app.Reduction
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.AnswerOption
+import pl.gotowi.domain.model.Member
 
 /** Family review actions. Question positions in intents are zero-based. */
 sealed interface RevealIntent {
@@ -21,12 +22,19 @@ sealed interface RevealIntent {
     /** Return to the list of outcomes. */
     data object Summary : RevealIntent
 
+    /** Start a confirmation rehearsal with the members chosen in the attendance dialog. */
+    data class RehearseAgain(
+        val participants: List<Member>,
+    ) : RevealIntent
+
     /** Finish reviewing the last question and open the readiness breakdown. */
     data object Readiness : RevealIntent
 }
 
 /** Page zero is the summary. Subsequent pages follow the question numbers shown to the family. */
 internal val Screen.Reveal.detailIndex: Int? get() = (index - 1).takeIf { it in outcomes.indices }
+
+internal val Screen.Reveal.readyToConfirm: Boolean get() = conflicts.isNotEmpty() && saved.containsAll(conflicts)
 
 internal data class ReviewAction(
     val label: String,
@@ -56,6 +64,10 @@ fun reduce(
             if (index == null) Reduction(state, Effect.Push(detail)) else Reduction(detail)
         }
         RevealIntent.Summary -> Reduction(state, if (index == null) null else Effect.Back)
+        is RevealIntent.RehearseAgain -> {
+            if (!state.readyToConfirm || intent.participants.isEmpty()) return Reduction(state)
+            Reduction(state, Effect.RestartDrill(Screen.Drill(intent.participants, state.questions)))
+        }
         RevealIntent.Readiness -> {
             val effect = if (index == state.outcomes.lastIndex) Effect.OpenDashboard else null
             Reduction(state, effect)

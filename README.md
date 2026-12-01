@@ -7,33 +7,30 @@ Kotlin Multiplatform and Compose Multiplatform. It follows the Polish government
 [*Plan na kryzys*](https://www.gov.pl/web/poradnikbezpieczenstwa/plan-na-kryzys) and adds
 the piece most plans skip: **rehearsing the plan with everyone in the household**.
 
-> 🚧 Work in progress — entry for the Kotlin Multiplatform Contest 2026.
+[**Try it in your browser**](https://karzhaneuski.github.io/gotowi/) and choose **Try demo** to explore the Kowalski family's plan.
 
 ## Features
 
-_TODO — final feature list with screenshots (Phase 6)._
+- Build a household plan with members, pets, emergency contacts, meeting points, shelter directions and supply checklists.
+- Select who is present and pass one device between participants for private answers.
+- Review disagreements, agree on a plan answer, then rehearse again to confirm everyone knows it.
+- Track readiness across plan completeness, rehearsal results, recency and supplies. Keep a printable plan card with the next rehearsal date.
 
-Planned:
-
-- Household plan: members, contacts, meeting points (near home / outside town), nearest shelter.
-- **Rehearsal mode** — pass-and-play quiz that reveals where the family disagrees with each other or with the plan.
-- Readiness score (0–100) with a transparent breakdown.
-- 3-day supply & evacuation backpack checklists.
-- Offline plan card.
-
-No accounts, no network, no analytics, no AI.
+The web app downloads its static assets on first load. Household data stays on the device. Demo edits use separate storage.
 
 ## Screenshots
 
-_TODO._
+| Start a rehearsal | Review and confirm | Keep the plan handy |
+|---|---|---|
+| [Onboarding](docs/screenshots/onboarding.png) | [Rehearsal summary](docs/screenshots/summary.png) | [Readiness before](docs/screenshots/readiness-before.png) |
+| [Attendance](docs/screenshots/attendance.png) | [Reveal](docs/screenshots/reveal.png) | [Readiness after](docs/screenshots/readiness-after.png) |
+| [Pass the phone](docs/screenshots/pass-the-phone.png) | [Browser](docs/screenshots/browser.png) | [Plan card](docs/screenshots/plan-card.png) |
+
+[Desktop window](docs/screenshots/desktop-window.png)
 
 ## Targets
 
-| Target        | Status  |
-|---------------|---------|
-| Android       | ✅      |
-| Desktop (JVM) | ✅      |
-| Web (wasmJs)  | planned |
+Android, desktop (JVM), and web (Kotlin/Wasm with Compose Multiplatform).
 
 ## Build environment
 
@@ -57,16 +54,31 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 
 # Android (device or emulator connected)
 ./gradlew :composeApp:installDebug
+
+# Web development server with live rebuilds
+./gradlew :composeApp:wasmJsBrowserDevelopmentRun
 ```
+
+Open the development URL printed by Gradle in a current browser with WasmGC support.
+To serve the production bundle locally, run:
+
+```bash
+./gradlew :composeApp:wasmJsBrowserDistribution
+python3 -m http.server 8080 --bind 127.0.0.1 --directory composeApp/build/dist/wasmJs/productionExecutable
+```
+
+Open <http://localhost:8080/>. The generated directory can also be hosted under a subpath.
+GitHub Actions runs JVM tests, ktlint, Android debug assembly and the web build. A successful push to
+`main` deploys the static distribution to GitHub Pages.
 
 ## Architecture
 
 One Gradle module, `composeApp`, with almost all code in `commonMain`. Platform source sets
-supply the entry points and plan file locations. Android and desktop share file storage in `nonWebMain`.
+supply entry points and storage. Android and desktop share file storage in `nonWebMain`.
 
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
-| Entry points | `androidMain`, `jvmMain` | `MainActivity`, desktop `main()` — create the app and call `App()` |
+| Entry points | `androidMain`, `jvmMain`, `wasmJsMain` | Android activity, desktop window and browser viewport host the shared `App` |
 | UI | `pl.gotowi.ui`, `pl.gotowi.app` | Compose screens, pure reducers, effect handling, sealed-class navigation |
 | Domain | `pl.gotowi.domain` | Pure Kotlin: models, `RehearsalEngine`, `ReadinessScorer`, `PlanStorage` interface, `Clock` |
 | Data | `pl.gotowi.data` | `JsonPlanStorage` (versioned JSON) over a `TextStore` — file via kotlinx-io, or in memory |
@@ -76,6 +88,7 @@ flowchart TB
     subgraph platform["Platform source sets"]
         android["androidMain<br/>MainActivity"]
         desktop["jvmMain<br/>main()"]
+        browser["wasmJsMain<br/>ComposeViewport · localStorage"]
         fileStore["nonWebMain<br/>FileTextStore"]
     end
 
@@ -98,6 +111,8 @@ flowchart TB
 
     android --> ui
     desktop --> ui
+    browser --> ui
+    browser -. implements .-> textStore
     ui --> engine
     ui --> scorer
     ui --> storageApi
@@ -118,8 +133,7 @@ Key rules:
   `AGREED_BUT_DIFFERS_FROM_PLAN` → `AGREED_AND_MATCHES_PLAN`.
 - **Readiness score** = plan completeness (35) + last rehearsal result (25) + rehearsal recency (20)
   + supplies (20). All weights live in `ReadinessWeights`.
-- **Platform-agnostic storage.** `PlanStorage` knows nothing about files; a future wasmJs target only
-  needs a different `TextStore`.
+- **Browser storage.** The web target uses separate localStorage keys for the household and demo. When browser policy blocks access, the app uses memory for the current page session. A later write failure is reported so the user can retry.
 - **Manual DI** (no Koin) and an injected `Clock`, so everything time-dependent is testable.
 
 ### Shared code
@@ -128,29 +142,19 @@ Key rules:
 ./gradlew -q :composeApp:countLoc
 ```
 
-prints Kotlin lines of code (non-blank, non-comment) per source set and two shared-code figures.
+The task counts nonblank, noncomment Kotlin lines in each source set.
 
-`nonWebMain` is an intermediate source set between `commonMain` and the Android/Desktop source sets
-(`androidMain` and `jvmMain` both depend on it; `nonWebTest` mirrors it for tests). It holds the code
-that needs a real file system — `FileTextStore` (atomic write-then-move via kotlinx-io) and
-`fileAppContainer` — so `commonMain` stays free of file I/O and a future wasmJs target can plug in
-a browser-backed `TextStore` without touching shared code. Current state:
+| Source set | LOC | Compiled for |
+|---|---:|---|
+| commonMain | 2,924 | All targets |
+| nonWebMain | 41 | Android and desktop file storage |
+| androidMain | 29 | Android |
+| jvmMain | 22 | Desktop |
+| wasmJsMain | 54 | Web |
+| commonTest | 1,263 | Shared tests |
+| nonWebTest | 52 | File-storage tests |
 
-| Source set  | LOC  | Compiled for              |
-|-------------|-----:|---------------------------|
-| commonMain  | 2569 | all targets               |
-| nonWebMain  |   41 | Android + Desktop         |
-| androidMain |   29 | Android only              |
-| jvmMain     |   22 | Desktop only              |
-| commonTest  | 1083 | tests, all targets        |
-| nonWebTest  |   52 | tests, Android + Desktop  |
-
-| Shared-code figure                                         | Lines         | Share     |
-|------------------------------------------------------------|---------------|----------:|
-| `commonMain` / all production code                         | 2,569 / 2,661 | **96.5%** |
-| `commonMain` + `nonWebMain` (shared by Android & Desktop) / all production code | 2,610 / 2,661 | **98.1%** |
-
-Only 51 lines are platform-specific: the Android activity and the Desktop `main()` entry point.
+Of 3,070 production lines, 95.2% are shared by all three targets. Including `nonWebMain`, 96.6% are shared by Android and desktop. Browser-specific code accounts for 1.8%.
 
 ## Testing
 

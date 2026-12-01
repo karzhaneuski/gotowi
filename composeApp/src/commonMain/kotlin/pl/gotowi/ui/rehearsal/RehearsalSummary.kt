@@ -20,7 +20,6 @@ import pl.gotowi.domain.model.OutcomeType
 import pl.gotowi.domain.model.Question
 import pl.gotowi.domain.model.QuestionKey
 import pl.gotowi.domain.model.QuestionOutcome
-import pl.gotowi.ui.Action
 import pl.gotowi.ui.Caption
 import pl.gotowi.ui.Clay
 import pl.gotowi.ui.Line
@@ -94,5 +93,4 @@ internal fun RehearsalSummary(
             if (index < outcomes.lastIndex) HorizontalDivider(color = Line)
         }
     }
-    Action("Review first question", primary = true) { send(RevealIntent.Show(0)) }
 }

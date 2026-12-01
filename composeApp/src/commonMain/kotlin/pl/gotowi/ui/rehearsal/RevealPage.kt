@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.Answer
 import pl.gotowi.domain.model.AnswerOption
+import pl.gotowi.domain.model.Member
 import pl.gotowi.domain.model.OptionRef
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.model.Question
@@ -39,6 +40,11 @@ fun RevealPage(
     val index = state.detailIndex
     if (index == null) {
         RehearsalSummary(plan.household.name, result.outcomes, questions, send)
+        if (state.readyToConfirm) {
+            ConfirmationRehearsal(plan.household.members, send)
+        } else if (result.outcomes.isNotEmpty()) {
+            Action("Review first question", primary = true) { send(RevealIntent.Show(0)) }
+        }
         return
     }
     val outcome = result.outcomes[index]
@@ -77,7 +83,28 @@ fun RevealPage(
         TextButton({ send(RevealIntent.Summary) }) { Text("Summary") }
     }
     val action = primaryAction(index, result.outcomes.lastIndex)
-    Action(action.label, primary = true) { send(action.intent) }
+    if (state.readyToConfirm) {
+        ConfirmationRehearsal(plan.household.members, send)
+        if (index == result.outcomes.lastIndex) TextButton({ send(RevealIntent.Readiness) }) { Text("View readiness") }
+    } else {
+        Action(action.label, primary = true) { send(action.intent) }
+    }
+}
+
+@Composable
+private fun ConfirmationRehearsal(
+    members: List<Member>,
+    send: (RevealIntent) -> Unit,
+) {
+    var selecting by remember { mutableStateOf(false) }
+    Text("Plan updated · Rehearse again to confirm", color = Pine)
+    Action("Rehearse again", primary = true) { selecting = true }
+    if (selecting) {
+        AttendanceDialog(members, dismiss = { selecting = false }) {
+            selecting = false
+            send(RevealIntent.RehearseAgain(it))
+        }
+    }
 }
 
 @Composable

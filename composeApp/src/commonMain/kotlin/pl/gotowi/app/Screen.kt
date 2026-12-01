@@ -38,6 +38,7 @@ sealed class Screen {
         val questions: List<Question>,
         val index: Int = 0,
         val saved: Set<QuestionKey> = emptySet(),
+        val conflicts: Set<QuestionKey> = emptySet(),
     ) : Screen()
 
     data class Dashboard(

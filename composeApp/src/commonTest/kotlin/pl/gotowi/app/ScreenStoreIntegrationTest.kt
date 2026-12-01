@@ -202,7 +202,7 @@ class ScreenStoreIntegrationTest {
             assertEquals(2, app.session.plan.rehearsals.size)
             assertEquals(PlanLoadResult.Loaded(app.session.plan), demo.load())
             app.back()
-            assertEquals(summary, app.navigator.screen)
+            assertEquals(summary.copy(saved = setOf(first.key)), app.navigator.screen)
             app.back()
             app.back()
             assertIs<Screen.Welcome>(app.navigator.screen)
