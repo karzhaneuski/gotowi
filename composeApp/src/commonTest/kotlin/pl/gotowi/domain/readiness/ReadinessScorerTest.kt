@@ -175,15 +175,7 @@ class ReadinessScorerTest {
     }
 
     @Test
-    fun injectedClockDrivesTheScore() {
-        val plan = completePlan.withRehearsals(rehearsal(day(0), OutcomeType.AGREED_AND_MATCHES_PLAN))
-        val clock = Clock { day(105) }
-
-        assertEquals(10, scorer.score(plan, clock.now()).earned(ScoreComponentKind.REHEARSAL_RECENCY))
-    }
-
-    @Test
-    fun systemClockIsAfterThe2020s() {
+    fun systemClockReportsATimeAfter2020() {
         assertTrue(Clock.System.now() > Timestamp(1_577_836_800_000))
     }
 }

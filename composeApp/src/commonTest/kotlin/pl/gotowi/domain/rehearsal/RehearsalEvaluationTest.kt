@@ -105,6 +105,16 @@ class RehearsalEvaluationTest {
     }
 
     @Test
+    fun nobodyKnowingWinsOverMissingPlanAnswer() {
+        val plan = completePlan.copy(decisions = emptyList())
+
+        val outcome = nearHome(everyone.associateWith { Answer.DontKnow }, plan)
+
+        assertEquals(OutcomeType.SOMEONE_DOESNT_KNOW, outcome.type)
+        assertTrue(outcome.chosenOptions.isEmpty())
+    }
+
+    @Test
     fun disagreementWinsOverMissingPlanAnswer() {
         val plan = completePlan.copy(decisions = emptyList())
 

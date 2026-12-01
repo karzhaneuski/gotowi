@@ -10,6 +10,7 @@ internal object OutcomeClassifier {
         answers: List<Answer>,
         planned: OptionRef?,
     ): OutcomeType {
+        require(answers.isNotEmpty()) { "Cannot classify a question nobody answered" }
         val chosen = answers.filterIsInstance<Answer.Chosen>().map { it.option }.distinct()
         return when {
             chosen.size > 1 -> OutcomeType.DISAGREEMENT
