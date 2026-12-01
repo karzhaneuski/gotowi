@@ -23,6 +23,7 @@ The product and phase plan live in [SPEC.md](SPEC.md) — read it first.
 ```
 
 `./gradlew ktlintFormat` fixes most style violations automatically.
+Coverage: `./gradlew :composeApp:koverHtmlReport` → `composeApp/build/reports/kover/html/index.html`.
 
 ## Architecture rules
 
