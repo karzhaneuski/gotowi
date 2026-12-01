@@ -25,9 +25,7 @@ class PlanJsonCodec {
             } else {
                 PlanLoadResult.Loaded(stored.plan)
             }
-        } catch (e: SerializationException) {
-            PlanLoadResult.Corrupted(e.message ?: "Malformed plan file")
-        } catch (e: IllegalArgumentException) {
-            PlanLoadResult.Corrupted(e.message ?: "Invalid plan file")
+        } catch (_: SerializationException) {
+            PlanLoadResult.Corrupted("Malformed plan file")
         }
 }

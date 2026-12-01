@@ -14,8 +14,8 @@ import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.model.SupplyCategory
 import pl.gotowi.domain.model.SupplyItem
 import pl.gotowi.domain.model.SupplyItemId
+import pl.gotowi.ui.entryId
 import pl.gotowi.ui.label
-import pl.gotowi.ui.onboarding.entryId
 
 enum class Section(
     val title: String,

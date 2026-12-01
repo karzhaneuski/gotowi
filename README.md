@@ -62,12 +62,12 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 ## Architecture
 
 One Gradle module, `composeApp`, with almost all code in `commonMain`. Platform source sets
-contain only entry points and the location of the plan file.
+supply the entry points and plan file locations. Android and desktop share file storage in `nonWebMain`.
 
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
 | Entry points | `androidMain`, `jvmMain` | `MainActivity`, desktop `main()` — create the app and call `App()` |
-| UI | `pl.gotowi.ui`, `pl.gotowi.app` | Compose screens, MVI stores (State / Intent / reducer), sealed-class navigation |
+| UI | `pl.gotowi.ui`, `pl.gotowi.app` | Compose screens, pure reducers, effect handling, sealed-class navigation |
 | Domain | `pl.gotowi.domain` | Pure Kotlin: models, `RehearsalEngine`, `ReadinessScorer`, `PlanStorage` interface, `Clock` |
 | Data | `pl.gotowi.data` | `JsonPlanStorage` (versioned JSON) over a `TextStore` — file via kotlinx-io, or in memory |
 
@@ -76,6 +76,7 @@ flowchart TB
     subgraph platform["Platform source sets"]
         android["androidMain<br/>MainActivity"]
         desktop["jvmMain<br/>main()"]
+        fileStore["nonWebMain<br/>FileTextStore"]
     end
 
     subgraph common["commonMain"]
@@ -91,7 +92,7 @@ flowchart TB
 
         subgraph data["data"]
             jsonStorage["JsonPlanStorage"]
-            textStore["TextStore<br/>FileTextStore · InMemoryTextStore"]
+            textStore["TextStore<br/>InMemoryTextStore"]
         end
     end
 
@@ -105,6 +106,7 @@ flowchart TB
     scorer --> engine
     jsonStorage -. implements .-> storageApi
     jsonStorage --> textStore
+    fileStore -. implements .-> textStore
 ```
 
 Key rules:
@@ -131,16 +133,18 @@ in `commonMain`. Current state:
 
 | Source set  | LOC |
 |-------------|-----:|
-| commonMain  | 2334 |
+| commonMain  | 2565 |
+| nonWebMain  |   41 |
 | androidMain |   29 |
 | jvmMain     |   22 |
-| commonTest  |  635 |
+| commonTest  | 1035 |
+| nonWebTest  |   52 |
 
-**Shared production code: 97.9 %** (domain, data and all UI).
+**96.5% of production lines are in `commonMain`** (2,565 of 2,657).
 
 ## Testing
 
-All tests live in `commonTest` (`kotlin.test`) and run on the JVM:
+Domain, JSON storage and UI tests live in `commonTest`. Real file-storage tests live in `nonWebTest`. Run both on the JVM with
 
 ```bash
 ./gradlew :composeApp:jvmTest

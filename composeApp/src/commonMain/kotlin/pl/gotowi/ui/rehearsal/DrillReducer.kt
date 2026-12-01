@@ -1,78 +1,94 @@
 package pl.gotowi.ui.rehearsal
 
-import pl.gotowi.app.AppStore
+import pl.gotowi.app.Effect
+import pl.gotowi.app.Reduction
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.Answer
 import pl.gotowi.domain.model.AnswerOption
 import pl.gotowi.domain.model.MemberAnswer
-import pl.gotowi.ui.editor.resolveOption
+import pl.gotowi.domain.model.Question
 
+/** Private turn input and the two-step action for ending an unfinished rehearsal. */
 sealed interface DrillIntent {
+    /** Begin answering after the named member receives the device. */
     data object Ready : DrillIntent
 
+    /** Answer the visible question with one of its offered options. */
     data class Choose(
         val option: AnswerOption,
     ) : DrillIntent
 
+    /** Record an explicit unknown answer. */
     data object DontKnow : DrillIntent
+
+    /** Ask for confirmation before discarding this rehearsal. */
+    data object End : DrillIntent
+
+    /** Return to the editor and discard the unfinished rehearsal. */
+    data object ConfirmEnd : DrillIntent
+
+    /** Dismiss the confirmation and resume the same turn. */
+    data object Continue : DrillIntent
 }
 
-fun AppStore.reduce(
+/** Exactly the information the next person may see. Neither presentation exposes stored answers. */
+sealed interface Turn {
+    data class Handoff(
+        val name: String,
+        val number: Int,
+        val total: Int,
+    ) : Turn
+
+    data class Answering(
+        val name: String,
+        val question: Question,
+        val number: Int,
+        val total: Int,
+    ) : Turn
+}
+
+fun Screen.Drill.visibleTurn(): Turn {
+    val name = members[memberIndex].name
+    return if (handoff) {
+        Turn.Handoff(name, memberIndex + 1, members.size)
+    } else {
+        Turn.Answering(name, questions[questionIndex], questionIndex + 1, questions.size)
+    }
+}
+
+/** Advances one private turn. Evaluation and persistence happen only after the final answer. */
+fun reduce(
     state: Screen.Drill,
     intent: DrillIntent,
-) {
-    if (!accept(state)) return
-    if (intent == DrillIntent.Ready) {
-        if (state.handoff) replace(state.copy(handoff = false))
-        return
+): Reduction<Screen.Drill, Effect> {
+    if (state.confirmingEnd) {
+        return when (intent) {
+            DrillIntent.ConfirmEnd -> Reduction(state, Effect.Back)
+            DrillIntent.Continue -> Reduction(state.copy(confirmingEnd = false))
+            else -> Reduction(state)
+        }
     }
-    if (state.handoff) return
+    if (intent == DrillIntent.End) return Reduction(state.copy(confirmingEnd = true))
+    if (intent == DrillIntent.Ready) return Reduction(state.copy(handoff = false))
+    if (state.handoff) return Reduction(state)
     val question = state.questions[state.questionIndex]
-    val members = plan.household.members
     val answer =
-        if (intent is DrillIntent.Choose) {
-            val option = question.options.firstOrNull { it == intent.option } ?: return
-            Answer.Chosen(option.ref)
-        } else {
-            Answer.DontKnow
+        when (intent) {
+            DrillIntent.DontKnow -> Answer.DontKnow
+            is DrillIntent.Choose -> {
+                val option = question.options.firstOrNull { it == intent.option } ?: return Reduction(state)
+                Answer.Chosen(option.ref)
+            }
+            else -> return Reduction(state)
         }
-    val answers = state.answers + MemberAnswer(members[state.memberIndex].id, question.key, answer)
-    when {
+    val answers = state.answers + MemberAnswer(state.members[state.memberIndex].id, question.key, answer)
+    return when {
         state.questionIndex < state.questions.lastIndex ->
-            replace(state.copy(questionIndex = state.questionIndex + 1, answers = answers))
-        state.memberIndex < members.lastIndex ->
-            replace(Screen.Drill(state.questions, memberIndex = state.memberIndex + 1, answers = answers))
-        else -> {
-            val result = services.engine.evaluate(plan, members.map { it.id }, answers, services.clock.now())
-            save(plan.copy(rehearsals = plan.rehearsals + result)) { replace(Screen.Reveal()) }
-        }
-    }
-}
-
-sealed interface RevealIntent {
-    data class Show(
-        val index: Int,
-    ) : RevealIntent
-
-    data class Agree(
-        val option: AnswerOption,
-    ) : RevealIntent
-
-    data object Readiness : RevealIntent
-}
-
-fun AppStore.reduce(
-    state: Screen.Reveal,
-    intent: RevealIntent,
-) {
-    if (!accept(state)) return
-    val outcomes = plan.rehearsals.last().outcomes
-    when (intent) {
-        is RevealIntent.Show -> if (intent.index in outcomes.indices) replace(state.copy(index = intent.index))
-        is RevealIntent.Agree -> {
-            val key = outcomes[state.index].question
-            resolveOption(key, intent.option) { replace(state.copy(saved = state.saved + key)) }
-        }
-        RevealIntent.Readiness -> dashboard()
+            Reduction(state.copy(questionIndex = state.questionIndex + 1, answers = answers))
+        state.memberIndex < state.members.lastIndex ->
+            Reduction(
+                state.copy(memberIndex = state.memberIndex + 1, questionIndex = 0, handoff = true, answers = answers),
+            )
+        else -> Reduction(state, Effect.FinishDrill(state.members.map { it.id }, answers))
     }
 }

@@ -7,15 +7,15 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.io.files.Path
-import pl.gotowi.app.AppStore
+import pl.gotowi.app.AppStores
 import pl.gotowi.app.fileAppContainer
 
 fun main() =
     application {
         val scope = rememberCoroutineScope()
-        val store = remember { AppStore(fileAppContainer(Path(System.getProperty("user.home"), ".gotowi")), scope) }
+        val store = remember { AppStores(fileAppContainer(Path(System.getProperty("user.home"), ".gotowi")), scope) }
         Window(
-            onCloseRequest = { if (!store.busy) exitApplication() },
+            onCloseRequest = ::exitApplication,
             title = AppInfo.NAME,
             state = rememberWindowState(width = 440.dp, height = 800.dp),
         ) {

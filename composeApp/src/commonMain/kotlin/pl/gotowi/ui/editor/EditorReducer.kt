@@ -1,87 +1,86 @@
 package pl.gotowi.ui.editor
 
-import pl.gotowi.app.AppStore
+import pl.gotowi.app.Effect
+import pl.gotowi.app.Reduction
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.AnswerOption
-import pl.gotowi.domain.model.Question
 import pl.gotowi.domain.model.QuestionKey
 
+/** Household editor actions, including edits to the currently open form. */
 sealed interface EditorIntent {
+    /** Open the list for one part of the plan. */
     data class Open(
         val section: Section,
     ) : EditorIntent
 
+    /** Open a draft for a new or existing entry. */
     data class Edit(
         val form: EntryForm,
     ) : EditorIntent
 
+    /** Replace the unsaved draft fields. */
     data class Change(
         val form: EntryForm,
     ) : EditorIntent
 
+    /** Persist the draft and return to the list after success. */
     data object Save : EditorIntent
 
+    /** Remove the existing entry and any decisions it invalidates. */
     data object Delete : EditorIntent
 
+    /** Invert a supply item’s checked state. */
     data class Toggle(
         val form: EntryForm,
     ) : EditorIntent
 
+    /** Set the agreed option for a current plan question. */
     data class Decide(
         val key: QuestionKey,
         val option: AnswerOption,
     ) : EditorIntent
 
+    /** Start a private rehearsal if members and questions are available. */
     data object Drill : EditorIntent
 
+    /** Open the most recent completed rehearsal. */
     data object Review : EditorIntent
 
+    /** Show the household’s readiness score. */
     data object Readiness : EditorIntent
 }
 
-fun AppStore.reduce(
+/** Updates the local form or requests a plan operation. Saving an entry prunes obsolete decisions. */
+fun reduce(
     state: Screen.Editor,
     intent: EditorIntent,
-) {
-    if (!accept(state)) return
-    when (intent) {
-        is EditorIntent.Open -> push(Screen.Editor(section = intent.section))
-        is EditorIntent.Edit -> push(state.copy(form = intent.form))
-        is EditorIntent.Change -> replace(state.copy(form = intent.form))
-        EditorIntent.Save, EditorIntent.Delete -> {
-            val form = state.form ?: return
-            val section = state.section ?: return
-            if (intent == EditorIntent.Save && form.name.isBlank()) return
-            val updated = plan.applyEntry(section, form, delete = intent == EditorIntent.Delete)
-            save(updated) { pop() }
-        }
-        is EditorIntent.Toggle ->
-            save(
-                plan.applyEntry(Section.SUPPLIES, intent.form.copy(checked = !intent.form.checked)),
-            ) {}
-        is EditorIntent.Decide -> resolveOption(intent.key, intent.option) {}
-        EditorIntent.Drill -> {
-            val questions = services.engine.questionsFor(plan)
-            if (questions.isNotEmpty() && plan.household.members.isNotEmpty()) push(Screen.Drill(questions))
-        }
-        EditorIntent.Review ->
-            if (plan.rehearsals
-                    .lastOrNull()
-                    ?.outcomes
-                    ?.isNotEmpty() == true
-            ) {
-                push(Screen.Reveal())
+): Reduction<Screen.Editor, Effect> {
+    val effect =
+        when (intent) {
+            is EditorIntent.Open -> Effect.Push(Screen.Editor(section = intent.section))
+            is EditorIntent.Edit -> Effect.Push(state.copy(form = intent.form))
+            is EditorIntent.Change -> return Reduction(state.copy(form = intent.form))
+            EditorIntent.Save, EditorIntent.Delete -> {
+                val form = state.form ?: return Reduction(state)
+                val section = state.section ?: return Reduction(state)
+                val delete = intent == EditorIntent.Delete
+                if (section == Section.DECISIONS ||
+                    (delete && form.id == null) ||
+                    (!delete && form.name.isBlank())
+                ) {
+                    return Reduction(state)
+                }
+                Effect.SaveEntry(section, form, delete, Effect.Back)
             }
-        EditorIntent.Readiness -> dashboard()
-    }
-}
-
-internal fun AppStore.resolveOption(
-    key: QuestionKey,
-    selection: AnswerOption,
-    saved: () -> Unit,
-) {
-    val question: Question = services.engine.questionsFor(plan).firstOrNull { it.key == key } ?: return
-    val option = question.options.firstOrNull { it.ref == selection.ref } ?: return
-    save(services.engine.resolve(plan, question.key, option.ref), saved)
+            is EditorIntent.Toggle ->
+                Effect.SaveEntry(
+                    Section.SUPPLIES,
+                    intent.form.copy(checked = !intent.form.checked),
+                )
+            is EditorIntent.Decide -> Effect.Resolve(intent.key, intent.option.ref)
+            EditorIntent.Drill -> Effect.StartDrill
+            EditorIntent.Review -> Effect.Review
+            EditorIntent.Readiness -> Effect.OpenDashboard
+        }
+    return Reduction(state, effect)
 }

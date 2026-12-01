@@ -24,14 +24,18 @@ sealed class Screen {
     ) : Screen()
 
     data class Drill(
+        val members: List<Member>,
         val questions: List<Question>,
         val memberIndex: Int = 0,
         val questionIndex: Int = 0,
         val handoff: Boolean = true,
+        val confirmingEnd: Boolean = false,
         val answers: List<MemberAnswer> = emptyList(),
     ) : Screen()
 
     data class Reveal(
+        val outcomes: List<QuestionKey>,
+        val questions: List<Question>,
         val index: Int = 0,
         val saved: Set<QuestionKey> = emptySet(),
     ) : Screen()

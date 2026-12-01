@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import pl.gotowi.app.Screen
+import pl.gotowi.domain.model.MemberId
 import pl.gotowi.domain.model.MemberRole
 import pl.gotowi.ui.Action
 import pl.gotowi.ui.Caption
@@ -17,6 +18,7 @@ import pl.gotowi.ui.Field
 import pl.gotowi.ui.Panel
 import pl.gotowi.ui.SectionTitle
 import pl.gotowi.ui.Title
+import pl.gotowi.ui.entryId
 
 @Composable
 fun WelcomePage(
@@ -46,11 +48,11 @@ fun WelcomePage(
         Field("Member name", state.memberName) { send(WelcomeIntent.Person(it)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
-                { send(WelcomeIntent.Add(MemberRole.ADULT)) },
+                { send(WelcomeIntent.Add(MemberRole.ADULT, MemberId(entryId()))) },
                 enabled = state.memberName.isNotBlank(),
             ) { Text("Add adult") }
             TextButton(
-                { send(WelcomeIntent.Add(MemberRole.CHILD)) },
+                { send(WelcomeIntent.Add(MemberRole.CHILD, MemberId(entryId()))) },
                 enabled = state.memberName.isNotBlank(),
             ) { Text("Add child") }
         }

@@ -7,6 +7,7 @@ import pl.gotowi.domain.model.Plan
  * (JSON file on Android/Desktop, browser storage or in-memory on web).
  */
 interface PlanStorage {
+    /** Reads the plan. A storage [kotlinx.io.IOException] propagates separately from malformed data. */
     suspend fun load(): PlanLoadResult
 
     /** Persists [plan]. May throw [kotlinx.io.IOException] if the write fails. */

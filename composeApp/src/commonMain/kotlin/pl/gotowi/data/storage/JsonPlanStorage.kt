@@ -1,6 +1,5 @@
 package pl.gotowi.data.storage
 
-import kotlinx.io.IOException
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.storage.PlanLoadResult
 import pl.gotowi.domain.storage.PlanStorage
@@ -11,12 +10,7 @@ class JsonPlanStorage(
     private val codec: PlanJsonCodec = PlanJsonCodec(),
 ) : PlanStorage {
     override suspend fun load(): PlanLoadResult {
-        val text =
-            try {
-                store.read()
-            } catch (e: IOException) {
-                return PlanLoadResult.Corrupted(e.message ?: "Could not read the plan file")
-            }
+        val text = store.read()
         return if (text.isNullOrBlank()) PlanLoadResult.Empty else codec.decode(text)
     }
 
