@@ -11,6 +11,7 @@ import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.storage.PlanLoadResult
 import pl.gotowi.domain.storage.PlanStorage
 import pl.gotowi.ui.editor.EditorIntent
+import pl.gotowi.ui.editor.EntryForm
 import pl.gotowi.ui.editor.Section
 import pl.gotowi.ui.editor.entries
 import pl.gotowi.ui.onboarding.WelcomeIntent
@@ -30,6 +31,46 @@ import kotlin.test.assertTrue
 class ScreenStoreIntegrationTest {
     private val storage = JsonPlanStorage(InMemoryTextStore())
     private val demo = JsonPlanStorage(InMemoryTextStore())
+
+    @Test
+    fun rapidInputBeforeRecompositionKeepsBothOnboardingFields() =
+        runTest {
+            val app = AppStores(AppContainer(storage, demo), this)
+            app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Start)
+            val send = app.welcome.formInput(assertIs<Screen.Welcome>(app.navigator.screen))
+            val name = "AndroidQA"
+            for (end in 1..name.length) send(WelcomeIntent.Name(name.take(end)))
+            send(WelcomeIntent.Person("Anna"))
+            assertEquals(Screen.Welcome(creating = true, household = name, memberName = "Anna"), app.navigator.screen)
+            app.back()
+            send(WelcomeIntent.Name("old callback"))
+            assertEquals(Screen.Welcome(), app.navigator.screen)
+        }
+
+    @Test
+    fun sequentialFieldEditsUseTheLatestEditorDraftAndIgnoreClosedForms() =
+        runTest {
+            storage.save(Fixtures.completePlan)
+            val app = AppStores(AppContainer(storage, demo), this)
+            val root = assertIs<Screen.Editor>(app.navigator.screen)
+            app.editor.send(root, EditorIntent.Open(Section.CONTACTS))
+            val section = assertIs<Screen.Editor>(app.navigator.screen)
+            app.editor.send(section, EditorIntent.Edit(EntryForm()))
+            val edit = app.editor.formInput(assertIs<Screen.Editor>(app.navigator.screen))
+            edit(EditorIntent.Change(name = "A"))
+            edit(EditorIntent.Change(detail = "123"))
+            edit(EditorIntent.Change(name = "Anna"))
+            edit(EditorIntent.Change(name = "Anna"))
+            edit(EditorIntent.Change(outside = true))
+            assertEquals(
+                EntryForm(name = "Anna", detail = "123", outside = true),
+                assertIs<Screen.Editor>(app.navigator.screen).form,
+            )
+            app.back()
+            app.editor.send(section, EditorIntent.Edit(EntryForm()))
+            edit(EditorIntent.Change(name = "old callback"))
+            assertEquals(EntryForm(), assertIs<Screen.Editor>(app.navigator.screen).form)
+        }
 
     @Test
     fun failedSaveShowsSafeErrorPreservesTheDraftAndAllowsARetry() =

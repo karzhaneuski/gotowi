@@ -31,6 +31,8 @@ The web app downloads its static assets on first load. Household data stays on t
 
 In Polish: [Reveal](docs/screenshots/pl-reveal.png) · [Rehearsal summary](docs/screenshots/pl-summary.png) · [Plan card](docs/screenshots/pl-plan-card.png)
 
+Android emulator (Pixel 7, API 35) · [Onboarding](docs/screenshots/android-onboarding.png) · [English reveal](docs/screenshots/android-reveal-en.png) · [Polish reveal](docs/screenshots/android-reveal-pl.png) · [Landscape reveal](docs/screenshots/android-landscape.png) · [Readiness after confirmation](docs/screenshots/android-readiness-after.png) · [Plan card](docs/screenshots/android-plan-card.png)
+
 ## Languages
 
 All UI text lives in Compose Multiplatform resources: `composeResources/values/strings.xml` (English, the
@@ -216,10 +218,14 @@ Code style is enforced by ktlint (`ktlint_official`); `./gradlew ktlintFormat` f
 - **Web font coverage.** The browser build uses Compose's bundled default font. Polish letters and the
   punctuation used in the UI (`·`, `’`, `—`, `…`) render; symbols such as `✓`, `→` and emoji do not, so the
   UI draws icons instead (guarded by `WebGlyphTest`). Emoji typed by the user would show as empty boxes.
-- **Android has been tested on the emulator only**, not on physical devices.
-- **The manual language switch was verified in the browser.** On desktop and Android it follows the official
-  Compose Multiplatform recipe (`Locale.setDefault`, and an updated `Configuration` on Android) and compiles,
-  but has not been exercised by hand there.
+- **Android verification covers a Pixel 7 emulator** running Android 15 (API 35, ARM64). The three-person
+  rehearsal, conflict resolution and confirmation raised the demo score from 64 to 93. Checks included
+  system Back during private turns, rotation during a turn and reveal, and reveal, readiness and plan card
+  at 1.3× font scale. The household, demo and language files survived process death and an in-place reinstall.
+  Physical-device coverage is still pending.
+- **Language switching** has been exercised in the browser and on the Android emulator. Android restored
+  the Polish choice after a force-stop, reopened the Polish demo, and followed a Polish system locale
+  with no saved choice. Desktop has JVM resource tests; manual switching on desktop is still pending.
 
 ## License
 

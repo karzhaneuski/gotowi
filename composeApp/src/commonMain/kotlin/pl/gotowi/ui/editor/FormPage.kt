@@ -57,35 +57,35 @@ fun FormPage(
     form: EntryForm,
     send: (EditorIntent) -> Unit,
 ) {
-    val change: (EntryForm) -> Unit = { send(EditorIntent.Change(it)) }
     Title(stringResource(if (form.id == null) Res.string.entry_add else Res.string.entry_edit, section.noun()))
-    Field(stringResource(Res.string.field_name), form.name) { change(form.copy(name = it)) }
+    Field(stringResource(Res.string.field_name), form.name) { send(EditorIntent.Change(name = it)) }
     when (section) {
         Section.MEMBERS -> {
-            Field(stringResource(Res.string.field_phone), form.detail) { change(form.copy(detail = it)) }
+            Field(stringResource(Res.string.field_phone), form.detail) { send(EditorIntent.Change(detail = it)) }
             Choices(MemberRole.entries, form.role, { it.label() }) {
-                change(form.copy(role = it))
+                send(EditorIntent.Change(role = it))
             }
         }
-        Section.PETS -> Field(stringResource(Res.string.field_species), form.detail) { change(form.copy(detail = it)) }
+        Section.PETS ->
+            Field(stringResource(Res.string.field_species), form.detail) { send(EditorIntent.Change(detail = it)) }
         Section.PLACES -> {
-            Field(stringResource(Res.string.field_address), form.detail) { change(form.copy(detail = it)) }
-            Choices(PlaceKind.entries, form.kind, { it.label() }) { change(form.copy(kind = it)) }
+            Field(stringResource(Res.string.field_address), form.detail) { send(EditorIntent.Change(detail = it)) }
+            Choices(PlaceKind.entries, form.kind, { it.label() }) { send(EditorIntent.Change(kind = it)) }
         }
         Section.CONTACTS -> {
-            Field(stringResource(Res.string.field_phone), form.detail) { change(form.copy(detail = it)) }
+            Field(stringResource(Res.string.field_phone), form.detail) { send(EditorIntent.Change(detail = it)) }
             Choices(
                 listOf(false, true),
                 form.outside,
                 { contactReach(it) },
-            ) { change(form.copy(outside = it)) }
+            ) { send(EditorIntent.Change(outside = it)) }
         }
         Section.SUPPLIES ->
             Choices(
                 SupplyCategory.entries,
                 form.category,
                 { it.label() },
-            ) { change(form.copy(category = it)) }
+            ) { send(EditorIntent.Change(category = it)) }
         Section.DECISIONS -> return
     }
     Action(stringResource(Res.string.entry_save, section.noun()), primary = true, enabled = form.name.isNotBlank()) {

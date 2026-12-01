@@ -5,8 +5,11 @@ import pl.gotowi.app.Reduction
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.AnswerOption
 import pl.gotowi.domain.model.Member
+import pl.gotowi.domain.model.MemberRole
+import pl.gotowi.domain.model.PlaceKind
 import pl.gotowi.domain.model.Question
 import pl.gotowi.domain.model.QuestionKey
+import pl.gotowi.domain.model.SupplyCategory
 
 /** Household editor actions, including edits to the currently open form. */
 sealed interface EditorIntent {
@@ -20,10 +23,25 @@ sealed interface EditorIntent {
         val form: EntryForm,
     ) : EditorIntent
 
-    /** Replace the unsaved draft fields. */
+    /** Patch only the supplied fields so rapid edits compose against the current draft. */
     data class Change(
-        val form: EntryForm,
-    ) : EditorIntent
+        val name: String? = null,
+        val detail: String? = null,
+        val role: MemberRole? = null,
+        val kind: PlaceKind? = null,
+        val outside: Boolean? = null,
+        val category: SupplyCategory? = null,
+    ) : EditorIntent {
+        fun applyTo(form: EntryForm): EntryForm =
+            form.copy(
+                name = name ?: form.name,
+                detail = detail ?: form.detail,
+                role = role ?: form.role,
+                kind = kind ?: form.kind,
+                outside = outside ?: form.outside,
+                category = category ?: form.category,
+            )
+    }
 
     /** Persist the draft and return to the list after success. */
     data object Save : EditorIntent
@@ -64,7 +82,7 @@ fun reduce(
         when (intent) {
             is EditorIntent.Open -> Effect.Push(Screen.Editor(section = intent.section))
             is EditorIntent.Edit -> Effect.Push(state.copy(form = intent.form))
-            is EditorIntent.Change -> return Reduction(state.copy(form = intent.form))
+            is EditorIntent.Change -> return Reduction(state.copy(form = state.form?.let(intent::applyTo)))
             EditorIntent.Save, EditorIntent.Delete -> {
                 val form = state.form ?: return Reduction(state)
                 val section = state.section ?: return Reduction(state)

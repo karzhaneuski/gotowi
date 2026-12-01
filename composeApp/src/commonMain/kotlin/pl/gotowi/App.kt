@@ -157,16 +157,21 @@ private fun ScreenContent(
             if (store.session.demo) Action(stringResource(Res.string.leave_demo)) { store.session.open(false) }
             if (store.session.error?.canReset == true) ResetAction(store)
         }
-        is Screen.Welcome -> WelcomePage(page) { store.welcome.send(page, it) }
+        is Screen.Welcome -> {
+            if (page.creating) {
+                WelcomePage(page, store.welcome.formInput(page))
+            } else {
+                WelcomePage(page) { store.welcome.send(page, it) }
+            }
+        }
         is Screen.Editor ->
             EditorPage(
                 page,
                 store.session.plan,
                 remember(store.session.plan) { store.services.engine.questionsFor(store.session.plan) },
                 store.session.demo,
-            ) {
-                store.editor.send(page, it)
-            }
+                store.editor.formInput(page),
+            )
         is Screen.Drill -> DrillPage(page.visibleTurn()) { store.drill.send(page, it) }
         is Screen.Reveal ->
             RevealPage(page, store.session.plan, page.questions) {
