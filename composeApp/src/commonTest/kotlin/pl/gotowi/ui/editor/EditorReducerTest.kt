@@ -49,7 +49,6 @@ class EditorReducerTest {
         val option = AnswerOption(Fixtures.carParkRef, "Car park")
         val key = Fixtures.nearHomeKey
         assertEquals(Effect.Resolve(key, option.ref), reduce(root, EditorIntent.Decide(key, option)).effect)
-        assertEquals(Effect.StartDrill, reduce(root, EditorIntent.Drill).effect)
         assertEquals(Effect.Review, reduce(root, EditorIntent.Review).effect)
         assertEquals(Effect.OpenDashboard, reduce(root, EditorIntent.Readiness).effect)
     }

@@ -42,9 +42,6 @@ sealed interface EditorIntent {
         val option: AnswerOption,
     ) : EditorIntent
 
-    /** Start a private rehearsal if members and questions are available. */
-    data object Drill : EditorIntent
-
     /** Begin the first private turn for the selected household members, in household order. */
     data class StartWith(
         val participants: List<Member>,
@@ -90,7 +87,6 @@ fun reduce(
                 if (intent.participants.isEmpty() || intent.questions.isEmpty()) return Reduction(state)
                 Effect.Push(Screen.Drill(intent.participants, intent.questions))
             }
-            EditorIntent.Drill -> Effect.StartDrill
             EditorIntent.Review -> Effect.Review
             EditorIntent.Readiness -> Effect.OpenDashboard
         }

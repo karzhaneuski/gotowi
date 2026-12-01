@@ -24,12 +24,6 @@ class EffectHandler(
                 navigator.reset(Screen.Editor(), Screen.Dashboard(services.scorer.score(plan, now), days))
             }
             Effect.OpenCard -> navigator.push(Screen.Card(questions()))
-            Effect.StartDrill -> {
-                val questions = questions()
-                if (questions.isNotEmpty() && plan.household.members.isNotEmpty()) {
-                    navigator.push(Screen.Drill(plan.household.members, questions))
-                }
-            }
             Effect.Review -> reveal(replace = false)
             is Effect.SavePlan -> session.save(effect.plan) { execute(effect.onSuccess) }
             is Effect.SaveEntry -> {

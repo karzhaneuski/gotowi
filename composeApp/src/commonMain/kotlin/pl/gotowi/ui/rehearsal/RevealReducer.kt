@@ -61,7 +61,7 @@ fun reduce(
             Reduction(state, effect)
         }
         is RevealIntent.Agree -> {
-            val target = intent.index ?: index ?: 0
+            val target = intent.index ?: index ?: return Reduction(state)
             if (index != null && target != index) return Reduction(state)
             val key = state.outcomes.getOrNull(target) ?: return Reduction(state)
             val question = state.questions.firstOrNull { it.key == key } ?: return Reduction(state)

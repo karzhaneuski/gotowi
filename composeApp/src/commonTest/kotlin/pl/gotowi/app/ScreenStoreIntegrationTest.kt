@@ -14,8 +14,10 @@ import pl.gotowi.ui.editor.EditorIntent
 import pl.gotowi.ui.editor.Section
 import pl.gotowi.ui.editor.entries
 import pl.gotowi.ui.onboarding.WelcomeIntent
+import pl.gotowi.ui.rehearsal.Attendance
 import pl.gotowi.ui.rehearsal.DrillIntent
 import pl.gotowi.ui.rehearsal.RevealIntent
+import pl.gotowi.ui.rehearsal.detailIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -154,14 +156,16 @@ class ScreenStoreIntegrationTest {
         }
 
     @Test
-    fun demoCanRehearseResolveAndReturnWithoutWritingTheHouseholdFile() =
+    fun demoCanRehearseWithAbsentMemberResolveAndReturnWithoutWritingTheHouseholdFile() =
         runTest {
             val app = AppStores(AppContainer(storage, demo), this)
             app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
             val root = assertIs<Screen.Editor>(app.navigator.screen)
-            app.editor.send(root, EditorIntent.Drill)
-            val members = app.session.plan.household.members
+            val household = app.session.plan.household.members
+            val absent = household.last()
+            val members = Attendance(household).toggle(absent.id).participants
             val questions = app.services.engine.questionsFor(app.session.plan)
+            app.editor.send(root, EditorIntent.StartWith(members, questions))
             for (member in members) {
                 val handoff = assertIs<Screen.Drill>(app.navigator.screen)
                 assertTrue(handoff.handoff)
@@ -174,10 +178,21 @@ class ScreenStoreIntegrationTest {
                     )
                 }
             }
-            val results = assertIs<Screen.Reveal>(app.navigator.screen)
+            val summary = assertIs<Screen.Reveal>(app.navigator.screen)
+            assertNull(summary.detailIndex)
+            assertEquals(
+                members.map { it.id },
+                app.session.plan.rehearsals
+                    .last()
+                    .participants,
+            )
             val first = questions.first()
             val choice = first.options.last()
-            app.reveal.send(results, RevealIntent.Agree(choice))
+            val beforeReview = app.session.plan
+            app.reveal.send(summary, RevealIntent.Agree(choice))
+            assertEquals(beforeReview, app.session.plan)
+            app.reveal.send(summary, RevealIntent.Show(0))
+            app.reveal.send(assertIs<Screen.Reveal>(app.navigator.screen), RevealIntent.Agree(choice, 0))
             assertEquals(
                 choice.ref,
                 app.session.plan.decisions
@@ -186,6 +201,8 @@ class ScreenStoreIntegrationTest {
             )
             assertEquals(2, app.session.plan.rehearsals.size)
             assertEquals(PlanLoadResult.Loaded(app.session.plan), demo.load())
+            app.back()
+            assertEquals(summary, app.navigator.screen)
             app.back()
             app.back()
             assertIs<Screen.Welcome>(app.navigator.screen)

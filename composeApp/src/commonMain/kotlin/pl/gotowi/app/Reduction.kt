@@ -31,8 +31,6 @@ sealed interface Effect {
 
     data object OpenCard : Effect
 
-    data object StartDrill : Effect
-
     data object Review : Effect
 
     data class SavePlan(
