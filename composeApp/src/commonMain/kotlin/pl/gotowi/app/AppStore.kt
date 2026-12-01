@@ -30,7 +30,7 @@ class AppStore(
     var confirmExit by mutableStateOf(false)
         private set
 
-    private val storage get() = if (demo) services.demoStorage else services.storage
+    private val storage get() = if (demo) services.demoRepository else services.repository
 
     init {
         open(false)
@@ -83,8 +83,7 @@ class AppStore(
     ) {
         if (busy) return
         io {
-            storage.save(value)
-            currentPlan = value
+            currentPlan = storage.save(value)
             afterSave()
         }
     }

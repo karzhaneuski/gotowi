@@ -10,8 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.io.files.Path
-import pl.gotowi.app.AppContainer
 import pl.gotowi.app.AppStore
+import pl.gotowi.app.fileAppContainer
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,5 +28,5 @@ class MainActivity : ComponentActivity() {
 class HouseholdViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
-    val store = AppStore(AppContainer(Path(application.filesDir.absolutePath)), viewModelScope)
+    val store = AppStore(fileAppContainer(Path(application.filesDir.absolutePath)), viewModelScope)
 }

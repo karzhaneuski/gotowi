@@ -24,7 +24,7 @@ enum class QuestionTopic(
     val scenario: Scenario,
     /** What kind of option answers this topic. */
     val answerKind: AnswerKind,
-    /** True when one question is asked per child / per pet, see [QuestionKey.subjectId]. */
+    /** True when one question is asked per child / per pet, see [QuestionKey.subject]. */
     val hasSubject: Boolean = false,
 ) {
     MEETING_POINT_NEAR_HOME(Scenario.SEPARATED_WITHOUT_PHONES, AnswerKind.PLACE),
@@ -46,10 +46,10 @@ enum class AnswerKind {
 
 /**
  * Identifies one concrete question, e.g. "Who picks up Zosia?" = (CHILD_PICKUP, Zosia's member id).
- * [subjectId] is null for topics without a subject.
+ * [subject] is [QuestionSubject.None] for household-wide topics.
  */
 @Serializable
 data class QuestionKey(
     val topic: QuestionTopic,
-    val subjectId: String? = null,
+    val subject: QuestionSubject = QuestionSubject.None,
 )

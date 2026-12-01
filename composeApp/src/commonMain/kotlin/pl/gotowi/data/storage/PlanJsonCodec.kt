@@ -14,13 +14,14 @@ class PlanJsonCodec {
             encodeDefaults = true
         }
 
-    fun encode(plan: Plan): String = json.encodeToString(StoredPlan.serializer(), StoredPlan(plan = plan))
+    fun encode(plan: Plan): String =
+        json.encodeToString(StoredPlan.serializer(), StoredPlan(StoredPlan.CURRENT_SCHEMA_VERSION, plan))
 
     fun decode(text: String): PlanLoadResult =
         try {
             val stored = json.decodeFromString(StoredPlan.serializer(), text)
-            if (stored.schemaVersion > StoredPlan.CURRENT_SCHEMA_VERSION) {
-                PlanLoadResult.Corrupted("Plan was saved by a newer app version (schema ${stored.schemaVersion})")
+            if (stored.schemaVersion != StoredPlan.CURRENT_SCHEMA_VERSION) {
+                PlanLoadResult.Corrupted("Unsupported plan format (schema ${stored.schemaVersion})")
             } else {
                 PlanLoadResult.Loaded(stored.plan)
             }

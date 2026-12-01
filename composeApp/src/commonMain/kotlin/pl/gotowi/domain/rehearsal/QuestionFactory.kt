@@ -7,6 +7,7 @@ import pl.gotowi.domain.model.OptionRef
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.model.Question
 import pl.gotowi.domain.model.QuestionKey
+import pl.gotowi.domain.model.QuestionSubject
 import pl.gotowi.domain.model.QuestionTopic
 
 /**
@@ -27,23 +28,28 @@ internal class QuestionFactory {
         topic: QuestionTopic,
     ): List<Question> =
         if (topic.hasSubject) {
-            subjectsFor(plan, topic).map { (id, name) ->
-                Question(QuestionKey(topic, id), subjectName = name, options = optionsFor(plan, topic))
+            subjectsFor(plan, topic).map { (subject, name) ->
+                Question(QuestionKey(topic, subject), subjectName = name, options = optionsFor(plan, topic))
             }
         } else {
             listOf(Question(QuestionKey(topic), subjectName = null, options = optionsFor(plan, topic)))
         }
 
+    private data class NamedSubject(
+        val subject: QuestionSubject,
+        val name: String,
+    )
+
     private fun subjectsFor(
         plan: Plan,
         topic: QuestionTopic,
-    ): List<Pair<String, String>> =
+    ): List<NamedSubject> =
         when (topic) {
             QuestionTopic.CHILD_PICKUP ->
                 plan.household.members
                     .filter { it.role == MemberRole.CHILD }
-                    .map { it.id.value to it.name }
-            QuestionTopic.PET_CARETAKER -> plan.household.pets.map { it.id.value to it.name }
+                    .map { NamedSubject(QuestionSubject.Child(it.id), it.name) }
+            QuestionTopic.PET_CARETAKER -> plan.household.pets.map { NamedSubject(QuestionSubject.Pet(it.id), it.name) }
             else -> emptyList()
         }
 

@@ -53,12 +53,7 @@ fun AppStore.reduce(
             val section = state.section ?: return
             if (intent == EditorIntent.Save && form.name.isBlank()) return
             val updated = plan.applyEntry(section, form, delete = intent == EditorIntent.Delete)
-            val questions = services.engine.questionsFor(updated).associateBy { it.key }
-            val decisions =
-                updated.decisions.filter { decision ->
-                    questions[decision.question]?.options?.any { it.ref == decision.option } == true
-                }
-            save(updated.copy(decisions = decisions)) { pop() }
+            save(updated) { pop() }
         }
         is EditorIntent.Toggle ->
             save(

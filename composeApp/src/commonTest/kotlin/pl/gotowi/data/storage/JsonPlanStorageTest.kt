@@ -67,9 +67,19 @@ class JsonPlanStorageTest {
     @Test
     fun planFromANewerSchemaLoadsAsCorrupted() =
         runTest {
-            val text = PlanJsonCodec().encode(completePlan).replace("\"schemaVersion\": 1", "\"schemaVersion\": 99")
+            val text = PlanJsonCodec().encode(completePlan).replace("\"schemaVersion\": 2", "\"schemaVersion\": 99")
 
             assertIs<PlanLoadResult.Corrupted>(JsonPlanStorage(InMemoryTextStore(text)).load())
+        }
+
+    @Test
+    fun legacyAndUnversionedPlansAreCorrupted() =
+        runTest {
+            val legacy = """{"schemaVersion":1,"plan":{"household":{"name":"Old"}}}"""
+            val unversioned = """{"plan":{"household":{"name":"Old"}}}"""
+            for (text in listOf(legacy, unversioned)) {
+                assertIs<PlanLoadResult.Corrupted>(JsonPlanStorage(InMemoryTextStore(text)).load())
+            }
         }
 
     @Test

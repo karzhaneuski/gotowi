@@ -5,9 +5,11 @@ import pl.gotowi.domain.Fixtures.completePlan
 import pl.gotowi.domain.Fixtures.nearHomeKey
 import pl.gotowi.domain.Fixtures.piotr
 import pl.gotowi.domain.Fixtures.schoolGateRef
+import pl.gotowi.domain.model.MemberId
 import pl.gotowi.domain.model.OptionRef
 import pl.gotowi.domain.model.PlannedAnswer
 import pl.gotowi.domain.model.QuestionKey
+import pl.gotowi.domain.model.QuestionSubject
 import pl.gotowi.domain.model.QuestionTopic
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +54,7 @@ class ResolveTest {
 
     @Test
     fun resolveRejectsAQuestionThePlanDoesNotHave() {
-        val noSuchChild = QuestionKey(QuestionTopic.CHILD_PICKUP, "nobody")
+        val noSuchChild = QuestionKey(QuestionTopic.CHILD_PICKUP, QuestionSubject.Child(MemberId("nobody")))
 
         assertFailsWith<IllegalArgumentException> {
             engine.resolve(completePlan, noSuchChild, OptionRef.MemberOption(piotr.id))

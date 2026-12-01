@@ -9,6 +9,7 @@ import pl.gotowi.domain.model.Plan
 interface PlanStorage {
     suspend fun load(): PlanLoadResult
 
+    /** Persists [plan]. May throw [kotlinx.io.IOException] if the write fails. */
     suspend fun save(plan: Plan)
 
     suspend fun clear()

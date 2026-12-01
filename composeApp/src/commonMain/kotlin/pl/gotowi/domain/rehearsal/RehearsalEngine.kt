@@ -24,6 +24,8 @@ interface RehearsalEngine {
     /**
      * Compares [answers] given by [participants] and classifies every question.
      *
+     * @throws IllegalArgumentException if participants are empty or include anyone outside the household.
+     *
      * - A participant with no answer to a question counts as "I don't know".
      * - An answer referencing an option that no longer exists in [plan] counts as "I don't know".
      * - With a single participant there is nothing to disagree with; only the plan comparison applies.
@@ -34,6 +36,9 @@ interface RehearsalEngine {
         answers: List<MemberAnswer>,
         performedAt: Timestamp,
     ): RehearsalResult
+
+    /** Keeps the first valid decision for each current question, in stored order. Preserves rehearsal history. */
+    fun pruneDecisions(plan: Plan): Plan
 
     /** Returns [plan] with the decision for [question] set to [option] (replacing any previous one). */
     fun resolve(

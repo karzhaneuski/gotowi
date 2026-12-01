@@ -7,6 +7,7 @@ import pl.gotowi.domain.model.Member
 import pl.gotowi.domain.model.MemberId
 import pl.gotowi.domain.model.MemberRole
 import pl.gotowi.domain.model.OptionRef
+import pl.gotowi.domain.model.QuestionSubject
 import pl.gotowi.domain.model.QuestionTopic
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,7 +45,12 @@ class QuestionFactoryTest {
                 .filter { it.key.topic == QuestionTopic.CHILD_PICKUP }
 
         assertEquals(listOf("Ola", "Tomek"), pickups.map { it.subjectName })
-        assertEquals(listOf("ola", "tomek"), pickups.map { it.key.subjectId })
+        assertEquals(
+            listOf(QuestionSubject.Child(Fixtures.ola.id), QuestionSubject.Child(tomek.id)),
+            pickups.map {
+                it.key.subject
+            },
+        )
     }
 
     @Test

@@ -19,7 +19,7 @@ import kotlinx.io.writeString
 class FileTextStore(
     private val path: Path,
     private val fileSystem: FileSystem = SystemFileSystem,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : TextStore {
     override suspend fun read(): String? =
         withContext(dispatcher) {

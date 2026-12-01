@@ -15,7 +15,10 @@ object ReadinessWeights {
     /** Rehearsed this many days ago or earlier → no recency points; linear in between. */
     const val STALE_DAYS = 180L
 
-    /** Share of a question's points each outcome earns in the last-rehearsal component. */
+    /**
+     * Share of a question's points in the last rehearsal. PLAN_MISSING_ANSWER earns 0.5:
+     * agreed but not written down: better than disagreement, worse than a written plan.
+     */
     fun creditFor(type: OutcomeType): Double =
         when (type) {
             OutcomeType.AGREED_AND_MATCHES_PLAN -> 1.0

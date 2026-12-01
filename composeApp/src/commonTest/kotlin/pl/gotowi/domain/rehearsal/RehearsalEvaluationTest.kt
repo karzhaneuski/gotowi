@@ -213,11 +213,11 @@ class RehearsalEvaluationTest {
     }
 
     @Test
-    fun unknownParticipantIdStillGetsAnAnswerSlot() {
+    fun unknownParticipantIsRejected() {
         val stranger = MemberId("stranger")
 
-        val result = engine.evaluate(completePlan, listOf(stranger), emptyList(), day(1))
-
-        assertTrue(result.outcomes.all { it.type == OutcomeType.SOMEONE_DOESNT_KNOW })
+        assertFailsWith<IllegalArgumentException> {
+            engine.evaluate(completePlan, listOf(anna.id, stranger), emptyList(), day(1))
+        }
     }
 }

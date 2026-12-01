@@ -15,6 +15,7 @@ import pl.gotowi.domain.model.PlaceKind
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.model.PlannedAnswer
 import pl.gotowi.domain.model.QuestionKey
+import pl.gotowi.domain.model.QuestionSubject
 import pl.gotowi.domain.model.QuestionTopic
 import pl.gotowi.domain.model.SupplyCategory
 import pl.gotowi.domain.model.SupplyItem
@@ -40,8 +41,8 @@ object Fixtures {
     val carParkRef = OptionRef.PlaceOption(carPark.id)
 
     val nearHomeKey = QuestionKey(QuestionTopic.MEETING_POINT_NEAR_HOME)
-    val olaPickupKey = QuestionKey(QuestionTopic.CHILD_PICKUP, ola.id.value)
-    val burekKey = QuestionKey(QuestionTopic.PET_CARETAKER, burek.id.value)
+    val olaPickupKey = QuestionKey(QuestionTopic.CHILD_PICKUP, QuestionSubject.Child(ola.id))
+    val burekKey = QuestionKey(QuestionTopic.PET_CARETAKER, QuestionSubject.Pet(burek.id))
 
     val decisions =
         listOf(

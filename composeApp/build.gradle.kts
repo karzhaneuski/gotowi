@@ -18,7 +18,15 @@ kotlin {
     androidTarget()
     jvm()
 
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        val nonWebMain by creating { dependsOn(commonMain.get()) }
+        val nonWebTest by creating { dependsOn(commonTest.get()) }
+        androidMain.get().dependsOn(nonWebMain)
+        jvmMain.get().dependsOn(nonWebMain)
+        androidUnitTest.get().dependsOn(nonWebTest)
+        jvmTest.get().dependsOn(nonWebTest)
+
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)

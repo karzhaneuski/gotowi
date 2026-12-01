@@ -25,9 +25,24 @@ class DefaultRehearsalEngine : RehearsalEngine {
         performedAt: Timestamp,
     ): RehearsalResult {
         require(participants.isNotEmpty()) { "A rehearsal needs at least one participant" }
+        val memberIds =
+            plan.household.members
+                .map { it.id }
+                .toSet()
+        require(memberIds.containsAll(participants)) { "All participants must belong to the household" }
         val uniqueParticipants = participants.distinct()
         val outcomes = questionsFor(plan).map { outcomeFor(plan, it, uniqueParticipants, answers) }
         return RehearsalResult(performedAt, uniqueParticipants, outcomes)
+    }
+
+    override fun pruneDecisions(plan: Plan): Plan {
+        val questions = questionsFor(plan).associateBy { it.key }
+        val valid =
+            plan.decisions
+                .filter { decision ->
+                    questions[decision.question]?.options?.any { it.ref == decision.option } == true
+                }.distinctBy { it.question }
+        return plan.copy(decisions = valid)
     }
 
     override fun resolve(
@@ -37,7 +52,7 @@ class DefaultRehearsalEngine : RehearsalEngine {
     ): Plan {
         require(option in validOptions(plan, question)) { "$option is not a valid answer to $question" }
         val otherDecisions = plan.decisions.filterNot { it.question == question }
-        return plan.copy(decisions = otherDecisions + PlannedAnswer(question, option))
+        return pruneDecisions(plan.copy(decisions = otherDecisions + PlannedAnswer(question, option)))
     }
 
     private fun outcomeFor(
