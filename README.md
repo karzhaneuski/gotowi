@@ -62,12 +62,12 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 ## Architecture
 
 One Gradle module, `composeApp`, with almost all code in `commonMain`. Platform source sets
-contain only entry points and, later, the location of the plan file.
+contain only entry points and the location of the plan file.
 
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
 | Entry points | `androidMain`, `jvmMain` | `MainActivity`, desktop `main()` — create the app and call `App()` |
-| UI | `pl.gotowi.ui` *(Phase 3)* | Compose screens, MVI stores (State / Intent / reducer), sealed-class navigation |
+| UI | `pl.gotowi.ui`, `pl.gotowi.app` | Compose screens, MVI stores (State / Intent / reducer), sealed-class navigation |
 | Domain | `pl.gotowi.domain` | Pure Kotlin: models, `RehearsalEngine`, `ReadinessScorer`, `PlanStorage` interface, `Clock` |
 | Data | `pl.gotowi.data` | `JsonPlanStorage` (versioned JSON) over a `TextStore` — file via kotlinx-io, or in memory |
 
@@ -130,13 +130,13 @@ prints Kotlin lines of code (non-blank, non-comment) per source set and the shar
 in `commonMain`. Current state:
 
 | Source set  | LOC |
-|-------------|----:|
-| commonMain  | 730 |
-| androidMain |  12 |
-| jvmMain     |  15 |
-| commonTest  | 623 |
+|-------------|-----:|
+| commonMain  | 2334 |
+| androidMain |   29 |
+| jvmMain     |   22 |
+| commonTest  |  635 |
 
-**Shared production code: 96.4 %** (UI not yet included).
+**Shared production code: 97.9 %** (domain, data and all UI).
 
 ## Testing
 
