@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.io.IOException
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.storage.PlanLoadResult
+import pl.gotowi.ui.currentUiLanguage
 import pl.gotowi.ui.onboarding.demoPlan
 
 /** Serializes work against the active repository and publishes a plan only after a successful write. */
@@ -19,8 +20,8 @@ class PlanSession(
 ) {
     private var currentPlan by mutableStateOf<Plan?>(null)
     val plan get() = requireNotNull(currentPlan)
-    var demo by mutableStateOf(false)
-        private set
+    private var demoSeedLanguage by mutableStateOf<String?>(null)
+    val demo get() = demoSeedLanguage != null
     var busy by mutableStateOf(false)
         private set
     var error by mutableStateOf<Effect.ShowError?>(null)
@@ -50,57 +51,51 @@ class PlanSession(
             val effect = change.effect ?: return@runIO
             storage(Effect.Problem.LANGUAGE) { services.languageStore.write(effect.tag) } ?: return@runIO
             language = change.state
-            if (effect.reseedDemo) {
-                navigator.reset(Screen.Loading)
-                seedDemo()
-            }
+            if (effect.reseedDemo) load(true)
         }
     }
 
-    fun retryOpen() {
-        if (demo && error?.problem == Effect.Problem.SAVE) {
-            runIO {
-                error = null
-                seedDemo()
-            }
-        } else {
-            open(demo)
-        }
-    }
+    fun retryOpen() = open(demo)
 
     fun open(example: Boolean) = runIO { load(example) }
 
     private suspend fun load(example: Boolean) {
-        demo = example
+        demoSeedLanguage = if (example) language ?: currentUiLanguage() else null
         error = null
         navigator.reset(Screen.Loading)
-        val result = storage(Effect.Problem.OPEN) { repository.load() }
-        when (result) {
-            is PlanLoadResult.Loaded -> {
-                currentPlan = result.plan
-                navigator.reset(Screen.Editor())
-            }
-            PlanLoadResult.Empty, is PlanLoadResult.Corrupted ->
-                when {
-                    // The demo household is disposable sample data: empty, damaged or outdated files are re-seeded.
-                    example -> seedDemo()
-                    // The user's own plan is never discarded without an explicit reset.
-                    result is PlanLoadResult.Corrupted ->
-                        error =
-                            Effect.ShowError(Effect.Problem.DAMAGED, canReset = true)
-                    else -> navigator.reset(Screen.Welcome())
-                }
+        demoSeedLanguage?.let {
+            openDemo(it)
+            return
+        }
+        when (val result = storage(Effect.Problem.OPEN) { services.repository.load() }) {
+            is PlanLoadResult.Loaded -> showPlan(result.plan)
+            PlanLoadResult.Empty -> navigator.reset(Screen.Welcome())
+            is PlanLoadResult.Corrupted -> error = Effect.ShowError(Effect.Problem.DAMAGED, canReset = true)
             null -> Unit
         }
     }
 
-    private suspend fun seedDemo() {
+    private suspend fun openDemo(seedLanguage: String) {
+        val result =
+            try {
+                services.demoRepository.load(seedLanguage)
+            } catch (_: IOException) {
+                PlanLoadResult.Empty
+            }
+        if (result is PlanLoadResult.Loaded) showPlan(result.plan) else seedDemo(seedLanguage)
+    }
+
+    private suspend fun seedDemo(seedLanguage: String) {
         val saved =
             storage(Effect.Problem.SAVE) {
-                val plan = demoPlan(services.engine, services.clock.now(), services.demoText(language))
-                services.demoRepository.save(plan)
+                val plan = demoPlan(services.engine, services.clock.now(), services.demoText(seedLanguage))
+                services.demoRepository.save(plan, seedLanguage)
             } ?: return
-        currentPlan = saved
+        showPlan(saved)
+    }
+
+    private fun showPlan(value: Plan) {
+        currentPlan = value
         navigator.reset(Screen.Editor())
     }
 
@@ -114,7 +109,7 @@ class PlanSession(
         onSaved: () -> Unit,
     ) {
         val saved =
-            storage(Effect.Problem.SAVE) { repository.save(value) } ?: return
+            storage(Effect.Problem.SAVE) { repository.save(value, demoSeedLanguage) } ?: return
         currentPlan = saved
         onSaved()
     }
@@ -125,7 +120,7 @@ class PlanSession(
             storage(Effect.Problem.RESET) { repository.clear() }
                 ?: return@runIO
             error = null
-            demo = false
+            demoSeedLanguage = null
             navigator.reset(Screen.Welcome())
         }
     }

@@ -44,7 +44,8 @@ Pure logic returns data, not text (`Effect.Problem`, `Consequence`, `OutcomeCoun
 composables pick the wording. `StringResourcesTest` checks that both languages define the same keys,
 plural categories and placeholders. The demo household keeps its Polish people and pet names in both
 languages. Switching languages while the demo is open recreates its sample plan in the chosen language
-and returns to the demo editor.
+and returns to the demo editor. Reopening the demo preserves edits when its saved seed language matches
+the UI. A different language or missing or unreadable demo metadata starts a fresh sample plan.
 
 ## Targets
 
