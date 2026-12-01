@@ -12,7 +12,7 @@ import pl.gotowi.domain.storage.PlanLoadResult
 import pl.gotowi.domain.storage.PlanStorage
 import pl.gotowi.ui.editor.EditorIntent
 import pl.gotowi.ui.editor.Section
-import pl.gotowi.ui.onboarding.DemoText
+import pl.gotowi.ui.onboarding.sampleDemoText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -46,15 +46,31 @@ class LanguageIntegrationTest {
         }
 
     @Test
+    fun unreadablePreferenceFallsBackToSystemAndOpensTheHousehold() =
+        runTest {
+            household.save(Fixtures.completePlan)
+            preference.write("pl")
+            val unavailable =
+                object : TextStore by preference {
+                    override suspend fun read(): String = throw IOException("unavailable")
+                }
+            val app = AppStores(AppContainer(household, demo, unavailable), this)
+            assertNull(app.session.language)
+            assertEquals(Screen.Editor(), app.navigator.screen)
+            assertEquals(Fixtures.completePlan, app.session.plan)
+            assertEquals("pl", preference.read())
+        }
+
+    @Test
     fun activeDemoIsRebuiltInBothDirectionsAndItsOldScreensAreDiscarded() =
         runTest {
             household.save(Fixtures.completePlan)
             val original = householdText.read()
-            val polish = DemoText(gate = "Brama parku", aunt = "Ciocia Ewa", water = "Woda pitna")
-            val services = AppContainer(household, demo, preference) { tag -> if (tag == "pl") polish else DemoText() }
+            val polish = sampleDemoText.copy(gate = "Brama parku", aunt = "Ciocia Ewa", water = "Woda pitna")
+            val services = AppContainer(household, demo, preference) { if (it == "pl") polish else sampleDemoText }
             val app = AppStores(services, this)
             app.session.open(true)
-            for ((tag, text) in listOf("pl" to polish, "en" to DemoText())) {
+            for ((tag, text) in listOf("pl" to polish, "en" to sampleDemoText)) {
                 app.editor.send(assertIs<Screen.Editor>(app.navigator.screen), EditorIntent.Open(Section.PLACES))
                 app.session.chooseLanguage(tag)
                 assertEquals(Screen.Editor(), app.navigator.screen)
@@ -96,7 +112,7 @@ class LanguageIntegrationTest {
                 object : TextStore by preference {
                     override suspend fun write(text: String): Unit = throw IOException("full")
                 }
-            val app = AppStores(AppContainer(household, demo, full), this)
+            val app = AppStores(AppContainer(household, demo, full) { sampleDemoText }, this)
             app.session.open(true)
             val original = app.session.plan
             app.session.chooseLanguage("pl")
@@ -116,8 +132,8 @@ class LanguageIntegrationTest {
                         demo.save(plan)
                     }
                 }
-            val app =
-                AppStores(AppContainer(household, flakyDemo, preference) { DemoText(gate = it ?: "system") }, this)
+            val services = AppContainer(household, flakyDemo, preference) { sampleDemoText.copy(gate = it ?: "system") }
+            val app = AppStores(services, this)
             app.session.open(true)
             full = true
             app.session.chooseLanguage("pl")

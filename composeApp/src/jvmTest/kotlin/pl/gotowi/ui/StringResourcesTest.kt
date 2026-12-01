@@ -1,5 +1,10 @@
 package pl.gotowi.ui
 
+import kotlinx.coroutines.test.runTest
+import org.jetbrains.compose.resources.getPluralString
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.count_different
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -9,11 +14,7 @@ class StringResourcesTest {
     private val polish = ResourceFiles.read(ResourceFiles.languages.getValue("pl"))
     private val placeholder = Regex("""%\d+\$[sd]""")
 
-    private fun placeholders(texts: Collection<String>) =
-        texts
-            .flatMap {
-                placeholder.findAll(it).map { m -> m.value }
-            }.toSet()
+    private fun placeholders(text: String) = placeholder.findAll(text).map { it.value }.toSet()
 
     @Test
     fun everyKeyExistsInBothLanguages() {
@@ -30,12 +31,40 @@ class StringResourcesTest {
     @Test
     fun translationsKeepTheSamePlaceholders() {
         for ((key, text) in english.strings) {
-            assertEquals(placeholders(listOf(text)), placeholders(listOf(polish.strings.getValue(key))), key)
+            assertEquals(placeholders(text), placeholders(polish.strings.getValue(key)), key)
         }
         for ((key, items) in english.plurals) {
-            assertEquals(placeholders(items.values), placeholders(polish.plurals.getValue(key).values), key)
+            for ((quantity, translation) in polish.plurals.getValue(key)) {
+                val source = items[quantity] ?: items.getValue("other")
+                assertEquals(placeholders(source), placeholders(translation), "$key/$quantity")
+            }
         }
     }
+
+    @Test
+    fun polishCountsSelectTheCorrectFormAtIntegerBoundaries() =
+        runTest {
+            val original = Locale.getDefault()
+            try {
+                applyResourceLanguage("pl")
+                val expected =
+                    mapOf(
+                        1 to "różna odpowiedź",
+                        2 to "różne odpowiedzi",
+                        22 to "różne odpowiedzi",
+                        0 to "różnych odpowiedzi",
+                        5 to "różnych odpowiedzi",
+                        12 to "różnych odpowiedzi",
+                        14 to "różnych odpowiedzi",
+                        21 to "różnych odpowiedzi",
+                    )
+                for ((count, form) in expected) {
+                    assertEquals("$count $form", getPluralString(Res.plurals.count_different, count, count))
+                }
+            } finally {
+                Locale.setDefault(original)
+            }
+        }
 
     @Test
     fun noTextIsBlank() {

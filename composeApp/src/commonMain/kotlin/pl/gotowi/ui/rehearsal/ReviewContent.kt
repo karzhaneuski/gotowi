@@ -37,7 +37,7 @@ internal fun absentMembers(
     participants: List<MemberId>,
 ): List<Member> = members.filterNot { it.id in participants }
 
-/** Who would act differently today and why; rendered into a sentence by [ConsequenceText]. */
+/** Who would act differently today and why. */
 internal data class Consequence(
     val kind: Kind,
     val topic: QuestionTopic,

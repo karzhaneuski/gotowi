@@ -14,6 +14,7 @@ import pl.gotowi.ui.editor.EditorIntent
 import pl.gotowi.ui.editor.Section
 import pl.gotowi.ui.editor.entries
 import pl.gotowi.ui.onboarding.WelcomeIntent
+import pl.gotowi.ui.onboarding.sampleDemoText
 import pl.gotowi.ui.rehearsal.Attendance
 import pl.gotowi.ui.rehearsal.DrillIntent
 import pl.gotowi.ui.rehearsal.RevealIntent
@@ -158,7 +159,7 @@ class ScreenStoreIntegrationTest {
     @Test
     fun demoCanRehearseWithAbsentMemberResolveAndReturnWithoutWritingTheHouseholdFile() =
         runTest {
-            val app = AppStores(AppContainer(storage, demo), this)
+            val app = AppStores(AppContainer(storage, demo) { sampleDemoText }, this)
             app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
             val root = assertIs<Screen.Editor>(app.navigator.screen)
             val household = app.session.plan.household.members
@@ -214,7 +215,7 @@ class ScreenStoreIntegrationTest {
         runTest {
             for (text in listOf("{ damaged demo", LEGACY_PLAN)) {
                 val brokenDemo = JsonPlanStorage(InMemoryTextStore(text))
-                val app = AppStores(AppContainer(storage, brokenDemo), this)
+                val app = AppStores(AppContainer(storage, brokenDemo) { sampleDemoText }, this)
                 app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
 
                 assertNull(app.session.error)

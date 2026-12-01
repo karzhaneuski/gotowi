@@ -10,6 +10,7 @@ import pl.gotowi.resources.Res
 import pl.gotowi.resources.count_agreed
 import pl.gotowi.resources.count_different
 import pl.gotowi.resources.count_unsure
+import pl.gotowi.resources.next_question
 import pl.gotowi.resources.people_and
 import pl.gotowi.resources.split_backpack
 import pl.gotowi.resources.split_contact
@@ -22,6 +23,22 @@ import pl.gotowi.resources.unsure_contact
 import pl.gotowi.resources.unsure_pet
 import pl.gotowi.resources.unsure_pickup
 import pl.gotowi.resources.unsure_where
+import pl.gotowi.resources.view_readiness
+
+internal data class ReviewAction(
+    val label: StringResource,
+    val intent: RevealIntent,
+)
+
+internal fun primaryAction(
+    index: Int,
+    lastIndex: Int,
+): ReviewAction =
+    if (index < lastIndex) {
+        ReviewAction(Res.string.next_question, RevealIntent.Show(index + 1))
+    } else {
+        ReviewAction(Res.string.view_readiness, RevealIntent.Readiness)
+    }
 
 /** "2 different answers · 1 unsure · 4 agreed", with each count in its correct plural form. */
 @Composable

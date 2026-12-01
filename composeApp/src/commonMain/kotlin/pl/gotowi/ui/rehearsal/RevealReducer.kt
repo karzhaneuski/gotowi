@@ -1,14 +1,10 @@
 package pl.gotowi.ui.rehearsal
 
-import org.jetbrains.compose.resources.StringResource
 import pl.gotowi.app.Effect
 import pl.gotowi.app.Reduction
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.AnswerOption
 import pl.gotowi.domain.model.Member
-import pl.gotowi.resources.Res
-import pl.gotowi.resources.next_question
-import pl.gotowi.resources.view_readiness
 
 /** Family review actions. Question positions in intents are zero-based. */
 sealed interface RevealIntent {
@@ -39,21 +35,6 @@ sealed interface RevealIntent {
 internal val Screen.Reveal.detailIndex: Int? get() = (index - 1).takeIf { it in outcomes.indices }
 
 internal val Screen.Reveal.readyToConfirm: Boolean get() = conflicts.isNotEmpty() && saved.containsAll(conflicts)
-
-internal data class ReviewAction(
-    val label: StringResource,
-    val intent: RevealIntent,
-)
-
-internal fun primaryAction(
-    index: Int,
-    lastIndex: Int,
-): ReviewAction =
-    if (index < lastIndex) {
-        ReviewAction(Res.string.next_question, RevealIntent.Show(index + 1))
-    } else {
-        ReviewAction(Res.string.view_readiness, RevealIntent.Readiness)
-    }
 
 /** Pushes details above the summary so system Back and the Summary button return to the same list. */
 fun reduce(

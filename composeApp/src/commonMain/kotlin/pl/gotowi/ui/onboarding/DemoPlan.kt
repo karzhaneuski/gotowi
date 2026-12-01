@@ -25,29 +25,29 @@ import kotlin.time.Duration.Companion.days
 
 /** Descriptive demo text in the language active when the demo is created. People and the pet keep Polish names. */
 data class DemoText(
-    val household: String = "Kowalski family",
-    val gate: String = "Park gate",
-    val gateDetail: String = "Oak Street entrance",
-    val square: String = "Market square",
-    val squareDetail: String = "At the clock tower",
-    val cottage: String = "Grandma’s cottage",
-    val cottageDetail: String = "12 Orchard Lane",
-    val shelter: String = "Community shelter",
-    val shelterDetail: String = "Library, lower level",
-    val closet: String = "Hall closet",
-    val closetDetail: String = "Beside the front door",
-    val species: String = "Dog",
-    val aunt: String = "Aunt Ewa",
-    val uncle: String = "Uncle Jan",
-    val water: String = "Drinking water",
-    val food: String = "Shelf-stable food",
-    val torch: String = "Flashlight",
+    val household: String,
+    val gate: String,
+    val gateDetail: String,
+    val square: String,
+    val squareDetail: String,
+    val cottage: String,
+    val cottageDetail: String,
+    val shelter: String,
+    val shelterDetail: String,
+    val closet: String,
+    val closetDetail: String,
+    val species: String,
+    val aunt: String,
+    val uncle: String,
+    val water: String,
+    val food: String,
+    val torch: String,
 )
 
 fun demoPlan(
     engine: RehearsalEngine,
     now: Timestamp,
-    text: DemoText = DemoText(),
+    text: DemoText,
 ): Plan {
     val members =
         listOf(

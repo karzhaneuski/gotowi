@@ -8,6 +8,7 @@ import pl.gotowi.domain.model.QuestionTopic
 import pl.gotowi.domain.readiness.DefaultReadinessScorer
 import pl.gotowi.domain.rehearsal.DefaultRehearsalEngine
 import pl.gotowi.ui.onboarding.demoPlan
+import pl.gotowi.ui.onboarding.sampleDemoText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,7 +16,7 @@ import kotlin.test.assertNull
 class DemoReviewTest {
     private val engine = DefaultRehearsalEngine()
     private val now = Fixtures.day(300)
-    private val plan = demoPlan(engine, now)
+    private val plan = demoPlan(engine, now, sampleDemoText)
     private val outcomes = plan.rehearsals.single().outcomes
     private val members = plan.household.members
 
