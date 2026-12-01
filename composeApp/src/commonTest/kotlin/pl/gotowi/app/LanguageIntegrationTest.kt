@@ -12,6 +12,8 @@ import pl.gotowi.domain.storage.PlanLoadResult
 import pl.gotowi.domain.storage.PlanStorage
 import pl.gotowi.ui.editor.EditorIntent
 import pl.gotowi.ui.editor.Section
+import pl.gotowi.ui.onboarding.DemoText
+import pl.gotowi.ui.onboarding.WelcomeIntent
 import pl.gotowi.ui.onboarding.sampleDemoText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,6 +86,45 @@ class LanguageIntegrationTest {
             }
             app.back()
             assertEquals(Fixtures.completePlan, app.session.plan)
+        }
+
+    @Test
+    fun existingDemoUsesTheNewLanguageAfterSwitchingFromWelcome() =
+        runTest {
+            val polish = sampleDemoText.copy(household = "Rodzina Kowalskich")
+            val services = AppContainer(household, demo, preference) { if (it == "pl") polish else sampleDemoText }
+            val app = AppStores(services, this)
+            app.session.chooseLanguage("en")
+            app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
+            assertEquals(sampleDemoText.household, app.session.plan.household.name)
+            app.back()
+            app.session.chooseLanguage("pl")
+            app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
+            assertEquals(polish.household, app.session.plan.household.name)
+        }
+
+    @Test
+    fun restartAfterFailedReseedOpensDemoInTheSavedLanguage() =
+        runTest {
+            val interruptedDemo =
+                object : PlanStorage by demo {
+                    override suspend fun save(plan: Plan) {
+                        if (plan.household.name == "Rodzina Kowalskich") throw IOException("full")
+                        demo.save(plan)
+                    }
+                }
+            val text: suspend (String?) -> DemoText = {
+                if (it == "pl") sampleDemoText.copy(household = "Rodzina Kowalskich") else sampleDemoText
+            }
+            val app = AppStores(AppContainer(household, interruptedDemo, preference, text), this)
+            app.session.chooseLanguage("en")
+            app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
+            app.session.chooseLanguage("pl")
+            assertEquals(Effect.Problem.SAVE, app.session.error?.problem)
+            val restarted = AppStores(AppContainer(household, demo, preference, text), this)
+            assertEquals("pl", restarted.session.language)
+            restarted.welcome.send(assertIs<Screen.Welcome>(restarted.navigator.screen), WelcomeIntent.Demo)
+            assertEquals("Rodzina Kowalskich", restarted.session.plan.household.name)
         }
 
     @Test
