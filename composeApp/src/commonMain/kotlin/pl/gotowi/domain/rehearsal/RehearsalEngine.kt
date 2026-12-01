@@ -37,7 +37,10 @@ interface RehearsalEngine {
         performedAt: Timestamp,
     ): RehearsalResult
 
-    /** Keeps the first valid decision for each current question, in stored order. Preserves rehearsal history. */
+    /**
+     * Drops decisions for questions or options that no longer exist and keeps the last valid decision
+     * per question (the most recent [resolve] wins), in stored order. Preserves rehearsal history.
+     */
     fun pruneDecisions(plan: Plan): Plan
 
     /** Returns [plan] with the decision for [question] set to [option] (replacing any previous one). */

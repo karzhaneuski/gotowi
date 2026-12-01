@@ -191,4 +191,35 @@ class ScreenStoreIntegrationTest {
             assertIs<Screen.Welcome>(app.navigator.screen)
             assertEquals(PlanLoadResult.Empty, storage.load())
         }
+
+    @Test
+    fun unreadableOrOutdatedDemoIsReseededSilently() =
+        runTest {
+            for (text in listOf("{ damaged demo", LEGACY_PLAN)) {
+                val brokenDemo = JsonPlanStorage(InMemoryTextStore(text))
+                val app = AppStores(AppContainer(storage, brokenDemo), this)
+                app.welcome.send(assertIs<Screen.Welcome>(app.navigator.screen), WelcomeIntent.Demo)
+
+                assertNull(app.session.error)
+                assertTrue(app.session.demo)
+                assertIs<Screen.Editor>(app.navigator.screen)
+                assertEquals(PlanLoadResult.Loaded(app.session.plan), brokenDemo.load())
+            }
+            assertEquals(PlanLoadResult.Empty, storage.load())
+        }
+
+    @Test
+    fun outdatedHouseholdPlanStillRequiresExplicitReset() =
+        runTest {
+            val legacy = InMemoryTextStore(LEGACY_PLAN)
+            val app = AppStores(AppContainer(JsonPlanStorage(legacy), demo), this)
+
+            assertEquals(Screen.Loading, app.navigator.screen)
+            assertEquals(true, app.session.error?.canReset)
+            assertEquals(LEGACY_PLAN, legacy.read())
+        }
+
+    private companion object {
+        const val LEGACY_PLAN = """{"schemaVersion":1,"plan":{"household":{"name":"Old"}}}"""
+    }
 }

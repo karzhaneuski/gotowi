@@ -135,15 +135,17 @@ tasks.register("countLoc") {
                 }.filterValues { it > 0 }
 
         val production = locPerSourceSet.filterKeys { it.endsWith("Main") }
-        val shared = production["commonMain"] ?: 0
-        val sharedPercent = if (production.isEmpty()) 0.0 else 100.0 * shared / production.values.sum()
+        val total = production.values.sum()
+        val common = production["commonMain"] ?: 0
+        val nonWeb = common + (production["nonWebMain"] ?: 0)
+
+        fun percent(lines: Int) = "%.1f".format(Locale.ROOT, if (total == 0) 0.0 else 100.0 * lines / total)
 
         println("Kotlin LOC (non-blank, non-comment) per source set:")
         locPerSourceSet.forEach { (name, loc) -> println("  ${name.padEnd(16)}${loc.toString().padStart(7)}") }
-        println("  ${"production".padEnd(16)}${production.values.sum().toString().padStart(7)}")
-        println(
-            "  ${"tests".padEnd(16)}${(locPerSourceSet.values.sum() - production.values.sum()).toString().padStart(7)}",
-        )
-        println("Shared production code (commonMain / all *Main): ${"%.1f".format(Locale.ROOT, sharedPercent)}%")
+        println("  ${"production".padEnd(16)}${total.toString().padStart(7)}")
+        println("  ${"tests".padEnd(16)}${(locPerSourceSet.values.sum() - total).toString().padStart(7)}")
+        println("Shared by all targets (commonMain / all *Main): ${percent(common)}%")
+        println("Shared by Android & Desktop ((commonMain + nonWebMain) / all *Main): ${percent(nonWeb)}%")
     }
 }

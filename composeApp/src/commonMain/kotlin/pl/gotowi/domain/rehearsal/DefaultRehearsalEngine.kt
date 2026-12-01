@@ -41,7 +41,9 @@ class DefaultRehearsalEngine : RehearsalEngine {
             plan.decisions
                 .filter { decision ->
                     questions[decision.question]?.options?.any { it.ref == decision.option } == true
-                }.distinctBy { it.question }
+                }.asReversed()
+                .distinctBy { it.question }
+                .asReversed()
         return plan.copy(decisions = valid)
     }
 

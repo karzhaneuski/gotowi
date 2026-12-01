@@ -7,6 +7,7 @@ import pl.gotowi.domain.Fixtures.piotr
 import pl.gotowi.domain.Fixtures.schoolGateRef
 import pl.gotowi.domain.model.MemberId
 import pl.gotowi.domain.model.OptionRef
+import pl.gotowi.domain.model.PlaceId
 import pl.gotowi.domain.model.PlannedAnswer
 import pl.gotowi.domain.model.QuestionKey
 import pl.gotowi.domain.model.QuestionSubject
@@ -59,5 +60,32 @@ class ResolveTest {
         assertFailsWith<IllegalArgumentException> {
             engine.resolve(completePlan, noSuchChild, OptionRef.MemberOption(piotr.id))
         }
+    }
+
+    @Test
+    fun pruneKeepsTheLastValidDuplicateLikeResolve() {
+        val others = completePlan.decisions.filterNot { it.question == nearHomeKey }
+        val plan =
+            completePlan.copy(
+                decisions =
+                    listOf(PlannedAnswer(nearHomeKey, schoolGateRef)) + others +
+                        PlannedAnswer(nearHomeKey, carParkRef),
+            )
+
+        val pruned = engine.pruneDecisions(plan)
+
+        assertEquals(others + PlannedAnswer(nearHomeKey, carParkRef), pruned.decisions)
+        assertEquals(engine.resolve(completePlan, nearHomeKey, carParkRef).decisions, pruned.decisions)
+    }
+
+    @Test
+    fun pruneIgnoresAnInvalidLaterDuplicate() {
+        val ghost = OptionRef.PlaceOption(PlaceId("deleted-place"))
+        val plan = completePlan.copy(decisions = completePlan.decisions + PlannedAnswer(nearHomeKey, ghost))
+
+        val pruned = engine.pruneDecisions(plan)
+
+        assertEquals(schoolGateRef, pruned.decisions.single { it.question == nearHomeKey }.option)
+        assertEquals(completePlan.decisions, pruned.decisions)
     }
 }

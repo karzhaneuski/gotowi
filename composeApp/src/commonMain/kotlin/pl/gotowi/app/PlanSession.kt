@@ -39,21 +39,26 @@ class PlanSession(
                     currentPlan = result.plan
                     navigator.reset(Screen.Editor())
                 }
-                PlanLoadResult.Empty ->
-                    if (example) {
-                        val seed = demoPlan(services.engine, services.clock.now())
-                        write(seed) { navigator.reset(Screen.Editor()) }
-                    } else {
-                        navigator.reset(Screen.Welcome())
+                PlanLoadResult.Empty, is PlanLoadResult.Corrupted ->
+                    when {
+                        // The demo household is disposable sample data: empty, damaged or outdated files are re-seeded.
+                        example -> seedDemo()
+                        // The user's own plan is never discarded without an explicit reset.
+                        result is PlanLoadResult.Corrupted ->
+                            error =
+                                Effect.ShowError(
+                                    "This plan file is damaged or uses an unsupported format.",
+                                    canReset = true,
+                                )
+                        else -> navigator.reset(Screen.Welcome())
                     }
-                is PlanLoadResult.Corrupted ->
-                    error =
-                        Effect.ShowError(
-                            "This plan file is damaged or uses an unsupported format.",
-                            canReset = true,
-                        )
                 null -> Unit
             }
+        }
+
+    private suspend fun seedDemo() =
+        write(demoPlan(services.engine, services.clock.now())) {
+            navigator.reset(Screen.Editor())
         }
 
     fun save(

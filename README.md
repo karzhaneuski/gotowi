@@ -128,19 +128,29 @@ Key rules:
 ./gradlew -q :composeApp:countLoc
 ```
 
-prints Kotlin lines of code (non-blank, non-comment) per source set and the share of production code
-in `commonMain`. Current state:
+prints Kotlin lines of code (non-blank, non-comment) per source set and two shared-code figures.
 
-| Source set  | LOC |
-|-------------|-----:|
-| commonMain  | 2565 |
-| nonWebMain  |   41 |
-| androidMain |   29 |
-| jvmMain     |   22 |
-| commonTest  | 1035 |
-| nonWebTest  |   52 |
+`nonWebMain` is an intermediate source set between `commonMain` and the Android/Desktop source sets
+(`androidMain` and `jvmMain` both depend on it; `nonWebTest` mirrors it for tests). It holds the code
+that needs a real file system — `FileTextStore` (atomic write-then-move via kotlinx-io) and
+`fileAppContainer` — so `commonMain` stays free of file I/O and a future wasmJs target can plug in
+a browser-backed `TextStore` without touching shared code. Current state:
 
-**96.5% of production lines are in `commonMain`** (2,565 of 2,657).
+| Source set  | LOC  | Compiled for              |
+|-------------|-----:|---------------------------|
+| commonMain  | 2569 | all targets               |
+| nonWebMain  |   41 | Android + Desktop         |
+| androidMain |   29 | Android only              |
+| jvmMain     |   22 | Desktop only              |
+| commonTest  | 1083 | tests, all targets        |
+| nonWebTest  |   52 | tests, Android + Desktop  |
+
+| Shared-code figure                                         | Lines         | Share     |
+|------------------------------------------------------------|---------------|----------:|
+| `commonMain` / all production code                         | 2,569 / 2,661 | **96.5%** |
+| `commonMain` + `nonWebMain` (shared by Android & Desktop) / all production code | 2,610 / 2,661 | **98.1%** |
+
+Only 51 lines are platform-specific: the Android activity and the Desktop `main()` entry point.
 
 ## Testing
 
