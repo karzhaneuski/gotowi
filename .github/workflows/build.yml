@@ -14,7 +14,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :composeApp:jvmTest ktlintCheck :composeApp:assembleDebug
+      # Desktop Compose resource tests query the display when selecting resources.
+      - run: xvfb-run -a ./gradlew :composeApp:jvmTest ktlintCheck :composeApp:assembleDebug
 
   web:
     runs-on: ubuntu-latest
