@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.util.Locale
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -93,5 +94,48 @@ compose.desktop {
 ktlint {
     filter {
         exclude { it.file.path.contains("/build/") }
+    }
+}
+
+/**
+ * Prints Kotlin lines of code (non-blank, non-comment) per source set and the share of
+ * production code that lives in commonMain. Used for the "% shared code" figure in the README.
+ */
+tasks.register("countLoc") {
+    group = "reporting"
+    description = "Counts Kotlin LOC per source set and prints the shared-code percentage."
+    val sourceRoot = layout.projectDirectory.dir("src").asFile
+
+    doLast {
+        val commentPrefixes = listOf("//", "/*", "*")
+        val locPerSourceSet =
+            sourceRoot
+                .listFiles()
+                .orEmpty()
+                .filter { it.isDirectory }
+                .sortedBy { it.name }
+                .associate { dir ->
+                    dir.name to
+                        dir
+                            .walk()
+                            .filter { it.extension == "kt" }
+                            .sumOf { file ->
+                                file.readLines().map(String::trim).count { line ->
+                                    line.isNotEmpty() && commentPrefixes.none(line::startsWith)
+                                }
+                            }
+                }.filterValues { it > 0 }
+
+        val production = locPerSourceSet.filterKeys { it.endsWith("Main") }
+        val shared = production["commonMain"] ?: 0
+        val sharedPercent = if (production.isEmpty()) 0.0 else 100.0 * shared / production.values.sum()
+
+        println("Kotlin LOC (non-blank, non-comment) per source set:")
+        locPerSourceSet.forEach { (name, loc) -> println("  ${name.padEnd(16)}${loc.toString().padStart(7)}") }
+        println("  ${"production".padEnd(16)}${production.values.sum().toString().padStart(7)}")
+        println(
+            "  ${"tests".padEnd(16)}${(locPerSourceSet.values.sum() - production.values.sum()).toString().padStart(7)}",
+        )
+        println("Shared production code (commonMain / all *Main): ${"%.1f".format(Locale.ROOT, sharedPercent)}%")
     }
 }
