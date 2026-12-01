@@ -1,14 +1,32 @@
 package pl.gotowi
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import kotlinx.io.files.Path
+import pl.gotowi.app.AppContainer
+import pl.gotowi.app.AppStore
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        enableEdgeToEdge()
+        val store = ViewModelProvider(this)[HouseholdViewModel::class.java].store
+        setContent {
+            BackHandler(enabled = store.canBack || store.busy) { store.back() }
+            App(store)
+        }
     }
+}
+
+class HouseholdViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
+    val store = AppStore(AppContainer(Path(application.filesDir.absolutePath)), viewModelScope)
 }

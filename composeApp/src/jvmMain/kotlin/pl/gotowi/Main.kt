@@ -1,17 +1,24 @@
 package pl.gotowi
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import kotlinx.io.files.Path
+import pl.gotowi.app.AppContainer
+import pl.gotowi.app.AppStore
 
 fun main() =
     application {
+        val scope = rememberCoroutineScope()
+        val store = remember { AppStore(AppContainer(Path(System.getProperty("user.home"), ".gotowi")), scope) }
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = { if (!store.busy) exitApplication() },
             title = AppInfo.NAME,
-            state = rememberWindowState(width = 420.dp, height = 800.dp),
+            state = rememberWindowState(width = 440.dp, height = 800.dp),
         ) {
-            App()
+            App(store)
         }
     }
