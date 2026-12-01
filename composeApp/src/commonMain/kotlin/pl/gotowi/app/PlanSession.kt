@@ -26,37 +26,83 @@ class PlanSession(
     var error by mutableStateOf<Effect.ShowError?>(null)
         private set
 
+    var language by mutableStateOf<String?>(null)
+        private set
+
     private val repository get() = if (demo) services.demoRepository else services.repository
 
-    fun open(example: Boolean) =
+    fun start() =
         runIO {
-            demo = example
-            error = null
-            navigator.reset(Screen.Loading)
-            val result = storage(Effect.Problem.OPEN) { repository.load() }
-            when (result) {
-                is PlanLoadResult.Loaded -> {
-                    currentPlan = result.plan
-                    navigator.reset(Screen.Editor())
+            val stored =
+                try {
+                    services.languageStore.read()
+                } catch (_: IOException) {
+                    null
                 }
-                PlanLoadResult.Empty, is PlanLoadResult.Corrupted ->
-                    when {
-                        // The demo household is disposable sample data: empty, damaged or outdated files are re-seeded.
-                        example -> seedDemo()
-                        // The user's own plan is never discarded without an explicit reset.
-                        result is PlanLoadResult.Corrupted ->
-                            error =
-                                Effect.ShowError(Effect.Problem.DAMAGED, canReset = true)
-                        else -> navigator.reset(Screen.Welcome())
-                    }
-                null -> Unit
-            }
+            language = reduceLanguage(null, LanguageIntent.Restore(stored)).state
+            load(false)
         }
 
-    private suspend fun seedDemo() =
-        write(demoPlan(services.engine, services.clock.now(), services.demoText())) {
-            navigator.reset(Screen.Editor())
+    fun chooseLanguage(tag: String) {
+        if (error != null) return
+        runIO {
+            val change = reduceLanguage(language, LanguageIntent.Choose(tag, demo))
+            val effect = change.effect ?: return@runIO
+            storage(Effect.Problem.LANGUAGE) { services.languageStore.write(effect.tag) } ?: return@runIO
+            language = change.state
+            if (effect.reseedDemo) {
+                navigator.reset(Screen.Loading)
+                seedDemo()
+            }
         }
+    }
+
+    fun retryOpen() {
+        if (demo && error?.problem == Effect.Problem.SAVE) {
+            runIO {
+                error = null
+                seedDemo()
+            }
+        } else {
+            open(demo)
+        }
+    }
+
+    fun open(example: Boolean) = runIO { load(example) }
+
+    private suspend fun load(example: Boolean) {
+        demo = example
+        error = null
+        navigator.reset(Screen.Loading)
+        val result = storage(Effect.Problem.OPEN) { repository.load() }
+        when (result) {
+            is PlanLoadResult.Loaded -> {
+                currentPlan = result.plan
+                navigator.reset(Screen.Editor())
+            }
+            PlanLoadResult.Empty, is PlanLoadResult.Corrupted ->
+                when {
+                    // The demo household is disposable sample data: empty, damaged or outdated files are re-seeded.
+                    example -> seedDemo()
+                    // The user's own plan is never discarded without an explicit reset.
+                    result is PlanLoadResult.Corrupted ->
+                        error =
+                            Effect.ShowError(Effect.Problem.DAMAGED, canReset = true)
+                    else -> navigator.reset(Screen.Welcome())
+                }
+            null -> Unit
+        }
+    }
+
+    private suspend fun seedDemo() {
+        val saved =
+            storage(Effect.Problem.SAVE) {
+                val plan = demoPlan(services.engine, services.clock.now(), services.demoText(language))
+                services.demoRepository.save(plan)
+            } ?: return
+        currentPlan = saved
+        navigator.reset(Screen.Editor())
+    }
 
     fun save(
         value: Plan,

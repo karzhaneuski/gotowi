@@ -10,5 +10,6 @@ fun fileAppContainer(directory: Path): AppContainer =
     AppContainer(
         JsonPlanStorage(FileTextStore(Path(directory, "plan.json"))),
         JsonPlanStorage(FileTextStore(Path(directory, "demo.json"))),
+        FileTextStore(Path(directory, "language.txt")),
         ::localizedDemoText,
     )

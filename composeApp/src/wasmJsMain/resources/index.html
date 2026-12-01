@@ -8,15 +8,19 @@
   <title>Gotowi · Household crisis plan</title>
   <style>html, body { width: 100%; height: 100%; margin: 0; background: #f8f7f1; }</style>
   <script>
-    // Lets the in-app EN/PL switch override the browser language for Compose resources.
-    (function () {
-      var languages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
-      Object.defineProperty(Navigator.prototype, "languages", Object.assign({}, languages, {
+    // Compose UI consults navigator.languages. Non-composable resource reads use navigator.language.
+    ["language", "languages"].forEach(function (property) {
+      var original = Object.getOwnPropertyDescriptor(Navigator.prototype, property);
+      Object.defineProperty(Navigator.prototype, property, Object.assign({}, original, {
         get: function () {
-          return window.__customLocale ? [window.__customLocale] : languages.get.apply(this);
+          var tag = window.__customLocale;
+          if (property === "languages") return tag ? [tag] : original.get.call(this);
+          // Compose 1.9.3 reads Intl.Locale.region as a non-null Kotlin string.
+          var locale = new Intl.Locale(tag || original.get.call(this));
+          return (locale.region ? locale : locale.maximize()).toString();
         }
       }));
-    })();
+    });
   </script>
   <script defer src="./gotowi.js"></script>
 </head>

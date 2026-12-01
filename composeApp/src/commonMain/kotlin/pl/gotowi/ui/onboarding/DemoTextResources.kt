@@ -19,10 +19,12 @@ import pl.gotowi.resources.demo_place_square_detail
 import pl.gotowi.resources.demo_supply_food
 import pl.gotowi.resources.demo_supply_torch
 import pl.gotowi.resources.demo_supply_water
+import pl.gotowi.ui.applyResourceLanguage
 
-/** Loads the demo text for the current app language. */
-suspend fun localizedDemoText(): DemoText =
-    DemoText(
+suspend fun localizedDemoText(language: String?): DemoText {
+    // A switch can re-seed the demo before Compose has recomposed with the new locale.
+    language?.let(::applyResourceLanguage)
+    return DemoText(
         household = getString(Res.string.demo_household),
         gate = getString(Res.string.demo_place_gate),
         gateDetail = getString(Res.string.demo_place_gate_detail),
@@ -41,3 +43,4 @@ suspend fun localizedDemoText(): DemoText =
         food = getString(Res.string.demo_supply_food),
         torch = getString(Res.string.demo_supply_torch),
     )
+}

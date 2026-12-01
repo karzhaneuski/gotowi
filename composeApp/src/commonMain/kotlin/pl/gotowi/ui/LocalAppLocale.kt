@@ -14,3 +14,6 @@ expect object LocalAppLocale {
     @Composable
     infix fun provides(value: String?): ProvidedValue<*>
 }
+
+/** Apply an explicit choice before non-composable resource reads, including demo seeding. */
+internal expect fun applyResourceLanguage(tag: String)

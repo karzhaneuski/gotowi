@@ -38,9 +38,11 @@ import pl.gotowi.resources.continue_rehearsal
 import pl.gotowi.resources.end_rehearsal_text
 import pl.gotowi.resources.end_rehearsal_title
 import pl.gotowi.resources.error_damaged
+import pl.gotowi.resources.error_language
 import pl.gotowi.resources.error_open
 import pl.gotowi.resources.error_reset
 import pl.gotowi.resources.error_save
+import pl.gotowi.resources.language_save_failed_title
 import pl.gotowi.resources.language_switch_description
 import pl.gotowi.resources.language_switch_label
 import pl.gotowi.resources.language_switch_tag
@@ -75,8 +77,12 @@ import pl.gotowi.ui.rehearsal.visibleTurn
 
 @Composable
 fun App(store: AppStores) {
-    CompositionLocalProvider(LocalAppLocale provides store.language) {
-        key(store.language) { AppContent(store) }
+    if (store.navigator.screen == Screen.Loading && store.session.error == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    CompositionLocalProvider(LocalAppLocale provides store.session.language) {
+        key(store.session.language) { AppContent(store) }
     }
 }
 
@@ -104,7 +110,9 @@ private fun AppContent(store: AppStores) {
                         store.canBack && page != Screen.Loading -> store::back
                         else -> null
                     }
-                Masthead(back, label) { LanguageSwitch { store.language = it } }
+                Masthead(back, label) {
+                    LanguageSwitch(!store.session.busy && store.session.error == null, store.session::chooseLanguage)
+                }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     key(page.scrollKey()) {
                         Column(
@@ -142,16 +150,13 @@ private fun ScreenContent(
     page: Screen,
 ) {
     when (page) {
-        Screen.Loading ->
-            if (store.session.error == null) {
-                CircularProgressIndicator()
-            } else {
-                Title(stringResource(Res.string.open_failed_title))
-                store.session.error?.let { Text(it.problem.message()) }
-                Action(stringResource(Res.string.try_again), primary = true) { store.session.open(store.session.demo) }
-                if (store.session.demo) Action(stringResource(Res.string.leave_demo)) { store.session.open(false) }
-                if (store.session.error?.canReset == true) ResetAction(store)
-            }
+        Screen.Loading -> {
+            Title(stringResource(Res.string.open_failed_title))
+            store.session.error?.let { Text(it.problem.message()) }
+            Action(stringResource(Res.string.try_again), primary = true) { store.session.retryOpen() }
+            if (store.session.demo) Action(stringResource(Res.string.leave_demo)) { store.session.open(false) }
+            if (store.session.error?.canReset == true) ResetAction(store)
+        }
         is Screen.Welcome -> WelcomePage(page) { store.welcome.send(page, it) }
         is Screen.Editor ->
             EditorPage(
@@ -194,9 +199,14 @@ private fun StoreDialogs(store: AppStores) {
     }
     val error = store.session.error
     if (error != null && store.navigator.screen != Screen.Loading) {
+        val title =
+            when (error.problem) {
+                Effect.Problem.LANGUAGE -> Res.string.language_save_failed_title
+                else -> Res.string.save_failed_title
+            }
         AlertDialog(
             onDismissRequest = store.session::dismissError,
-            title = { Text(stringResource(Res.string.save_failed_title)) },
+            title = { Text(stringResource(title)) },
             text = { Text(error.problem.message()) },
             confirmButton = {
                 TextButton(
@@ -231,6 +241,7 @@ private fun ResetAction(store: AppStores) {
 private fun Effect.Problem.message(): String =
     stringResource(
         when (this) {
+            Effect.Problem.LANGUAGE -> Res.string.error_language
             Effect.Problem.OPEN -> Res.string.error_open
             Effect.Problem.SAVE -> Res.string.error_save
             Effect.Problem.RESET -> Res.string.error_reset
@@ -240,10 +251,13 @@ private fun Effect.Problem.message(): String =
 
 /** Shows the other language (PL in English, EN in Polish); the tag comes from the active resources. */
 @Composable
-private fun LanguageSwitch(switch: (String) -> Unit) {
+private fun LanguageSwitch(
+    enabled: Boolean,
+    switch: (String) -> Unit,
+) {
     val tag = stringResource(Res.string.language_switch_tag)
     val description = stringResource(Res.string.language_switch_description)
-    TextButton({ switch(tag) }, Modifier.semantics { contentDescription = description }) {
+    TextButton({ switch(tag) }, Modifier.semantics { contentDescription = description }, enabled = enabled) {
         Text(stringResource(Res.string.language_switch_label))
     }
 }

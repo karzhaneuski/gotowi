@@ -7,8 +7,10 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.intl.Locale
 
-/** Read by the `navigator.languages` override in index.html, which Compose resources consult. */
+/** Read by the browser locale overrides in index.html, which Compose resources consult. */
 private fun setCustomLocale(tag: String?): Unit = js("{ window.__customLocale = tag; }")
+
+internal actual fun applyResourceLanguage(tag: String) = setCustomLocale(tag)
 
 actual object LocalAppLocale {
     private val locale = staticCompositionLocalOf { Locale.current.toLanguageTag() }

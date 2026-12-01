@@ -12,6 +12,8 @@
     <string name="end_rehearsal_title">End this rehearsal?</string>
     <string name="end_rehearsal_text">Answers from this unfinished rehearsal will be discarded.</string>
     <string name="continue_rehearsal">Continue</string>
+    <string name="language_save_failed_title">Could not save your language choice</string>
+    <string name="error_language">Check free space and try switching languages again.</string>
     <string name="save_failed_title">Could not save your plan</string>
     <string name="return_to_edit">Return to edit</string>
     <string name="reset_unreadable">Reset unreadable plan</string>

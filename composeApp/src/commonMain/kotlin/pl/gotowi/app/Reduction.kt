@@ -67,5 +67,5 @@ sealed interface Effect {
         val canReset: Boolean = false,
     ) : Effect
 
-    enum class Problem { OPEN, SAVE, RESET, DAMAGED }
+    enum class Problem { OPEN, SAVE, RESET, DAMAGED, LANGUAGE }
 }

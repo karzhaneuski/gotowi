@@ -21,6 +21,7 @@ fun main() {
                     AppContainer(
                         JsonPlanStorage(browserTextStore("gotowi.plan")),
                         JsonPlanStorage(browserTextStore("gotowi.demo")),
+                        browserTextStore("gotowi.language"),
                         ::localizedDemoText,
                     )
                 AppStores(container, scope)

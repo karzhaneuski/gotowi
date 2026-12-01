@@ -1,5 +1,7 @@
 package pl.gotowi.app
 
+import pl.gotowi.data.storage.InMemoryTextStore
+import pl.gotowi.data.storage.TextStore
 import pl.gotowi.domain.readiness.DefaultReadinessScorer
 import pl.gotowi.domain.rehearsal.DefaultRehearsalEngine
 import pl.gotowi.domain.storage.PlanStorage
@@ -10,7 +12,8 @@ import pl.gotowi.ui.onboarding.DemoText
 class AppContainer(
     storage: PlanStorage,
     demoStorage: PlanStorage,
-    val demoText: suspend () -> DemoText = { DemoText() },
+    val languageStore: TextStore = InMemoryTextStore(),
+    val demoText: suspend (String?) -> DemoText = { DemoText() },
 ) {
     val engine = DefaultRehearsalEngine()
     val repository = PlanRepository(storage, engine)

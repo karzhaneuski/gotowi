@@ -12,6 +12,8 @@
     <string name="end_rehearsal_title">Zakończyć tę próbę?</string>
     <string name="end_rehearsal_text">Odpowiedzi z tej niedokończonej próby zostaną odrzucone.</string>
     <string name="continue_rehearsal">Kontynuuj</string>
+    <string name="language_save_failed_title">Nie udało się zapisać wyboru języka</string>
+    <string name="error_language">Sprawdź wolne miejsce i spróbuj ponownie zmienić język.</string>
     <string name="save_failed_title">Nie udało się zapisać planu</string>
     <string name="return_to_edit">Wróć do edycji</string>
     <string name="reset_unreadable">Zresetuj nieczytelny plan</string>

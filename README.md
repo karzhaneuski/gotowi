@@ -14,7 +14,7 @@ the piece most plans skip: **rehearsing the plan with everyone in the household*
 - Build a household plan with members, pets, emergency contacts, meeting points, shelter directions and supply checklists.
 - Select who is present and pass one device between participants for private answers.
 - Review disagreements, agree on a plan answer, then rehearse again to confirm everyone knows it.
-- English and Polish UI: follows the system language, with an EN/PL switch in the top bar.
+- Use the app in English or Polish. It follows the system language until you save a choice with the EN/PL switch.
 - Track readiness across plan completeness, rehearsal results, recency and supplies. Keep a printable plan card with the next rehearsal date.
 
 The web app downloads its static assets on first load. Household data stays on the device. Demo edits use separate storage.
@@ -38,12 +38,13 @@ default) and `composeResources/values-pl/strings.xml` (Polish). Counts use `<plu
 one / few / many forms ("1 niepewna", "2 różne odpowiedzi", "165 dni temu"). Sentences that mention people
 use colon constructions ("Kto odbiera: Zosia?") so names never need declension.
 
-The app follows the system locale; the EN/PL button in the top bar overrides it for the session
-(`LocalAppLocale`, one `actual` per platform; on the web an `index.html` shim lets Compose read the chosen
-language). Pure logic returns data, not text (`Effect.Problem`, `Consequence`, `OutcomeCounts`), and
+An explicit EN/PL choice is saved in `language.txt` on Android and desktop or in the browser’s
+`gotowi.language` localStorage entry. On startup, `LocalAppLocale` applies the saved language.
+Pure logic returns data, not text (`Effect.Problem`, `Consequence`, `OutcomeCounts`), and
 composables pick the wording. `StringResourcesTest` checks that both languages define the same keys,
 plural categories and placeholders. The demo household keeps its Polish people and pet names in both
-languages; its places, contacts and supplies are written in the language active when the demo is created.
+languages. Switching languages while the demo is open recreates its sample plan in the chosen language
+and returns to the demo editor.
 
 ## Targets
 
@@ -215,8 +216,6 @@ Code style is enforced by ktlint (`ktlint_official`); `./gradlew ktlintFormat` f
   punctuation used in the UI (`·`, `’`, `—`, `…`) render; symbols such as `✓`, `→` and emoji do not, so the
   UI draws icons instead (guarded by `WebGlyphTest`). Emoji typed by the user would show as empty boxes.
 - **Android has been tested on the emulator only**, not on physical devices.
-- **The EN/PL choice is not saved.** It lasts for the session; on the next launch the app follows the system
-  language again. The demo household keeps the language it was created in until it is re-created.
 - **The manual language switch was verified in the browser.** On desktop and Android it follows the official
   Compose Multiplatform recipe (`Locale.setDefault`, and an updated `Configuration` on Android) and compiles,
   but has not been exercised by hand there.
