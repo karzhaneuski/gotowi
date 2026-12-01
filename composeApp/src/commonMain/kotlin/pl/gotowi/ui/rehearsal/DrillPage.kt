@@ -5,6 +5,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import org.jetbrains.compose.resources.stringResource
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.dont_know
+import pl.gotowi.resources.drill_handoff_caption
+import pl.gotowi.resources.drill_handoff_text
+import pl.gotowi.resources.drill_handoff_title
+import pl.gotowi.resources.drill_progress
+import pl.gotowi.resources.drill_question_caption
+import pl.gotowi.resources.drill_ready
 import pl.gotowi.ui.Action
 import pl.gotowi.ui.Caption
 import pl.gotowi.ui.Title
@@ -17,21 +26,21 @@ fun DrillPage(
     send: (DrillIntent) -> Unit,
 ) {
     if (turn is Turn.Handoff) {
-        Caption("Private rehearsal · Person ${turn.number} of ${turn.total}")
-        Title("Pass the phone to ${turn.name}")
-        Text("When you have the device, start your turn. Everyone’s answers will be revealed together.")
-        Action("I’m ${turn.name} · Start my turn", primary = true) { send(DrillIntent.Ready) }
+        Caption(stringResource(Res.string.drill_handoff_caption, turn.number, turn.total))
+        Title(stringResource(Res.string.drill_handoff_title, turn.name))
+        Text(stringResource(Res.string.drill_handoff_text))
+        Action(stringResource(Res.string.drill_ready, turn.name), primary = true) { send(DrillIntent.Ready) }
         return
     }
     val question = (turn as Turn.Answering).question
-    Caption("${turn.name} · Question ${turn.number} of ${turn.total}")
+    Caption(stringResource(Res.string.drill_question_caption, turn.name, turn.number, turn.total))
     LinearProgressIndicator(
         progress = { turn.number.toFloat() / turn.total },
-        modifier = Modifier.fillMaxWidth().described("Question progress"),
+        modifier = Modifier.fillMaxWidth().described(stringResource(Res.string.drill_progress)),
     )
     Title(question.prompt())
     for (option in question.options) {
         Action(option.label) { send(DrillIntent.Choose(option)) }
     }
-    Action("I don’t know") { send(DrillIntent.DontKnow) }
+    Action(stringResource(Res.string.dont_know)) { send(DrillIntent.DontKnow) }
 }

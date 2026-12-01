@@ -16,10 +16,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import pl.gotowi.domain.model.OutcomeType
 import pl.gotowi.domain.model.Question
 import pl.gotowi.domain.model.QuestionKey
 import pl.gotowi.domain.model.QuestionOutcome
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.agreement_breakdown
+import pl.gotowi.resources.no_questions
+import pl.gotowi.resources.outcome_differs
+import pl.gotowi.resources.outcome_disagreement
+import pl.gotowi.resources.outcome_matches
+import pl.gotowi.resources.outcome_plan_missing
+import pl.gotowi.resources.outcome_unsure
+import pl.gotowi.resources.summary_title
 import pl.gotowi.ui.Caption
 import pl.gotowi.ui.Clay
 import pl.gotowi.ui.Line
@@ -31,18 +41,20 @@ import pl.gotowi.ui.cardLabel
 import pl.gotowi.ui.corners
 
 internal fun List<Question>.reviewQuestion(key: QuestionKey): Question =
-    firstOrNull { it.key == key } ?: Question(key, "a former household member or pet", emptyList())
+    firstOrNull { it.key == key } ?: Question(key, null, emptyList())
 
 @Composable
 internal fun OutcomeBadge(type: OutcomeType) {
     val label =
-        when (type) {
-            OutcomeType.DISAGREEMENT -> "Different answers"
-            OutcomeType.SOMEONE_DOESNT_KNOW -> "Unsure"
-            OutcomeType.PLAN_MISSING_ANSWER -> "Plan answer missing"
-            OutcomeType.AGREED_BUT_DIFFERS_FROM_PLAN -> "Agreed differently"
-            OutcomeType.AGREED_AND_MATCHES_PLAN -> "Agreed with plan"
-        }
+        stringResource(
+            when (type) {
+                OutcomeType.DISAGREEMENT -> Res.string.outcome_disagreement
+                OutcomeType.SOMEONE_DOESNT_KNOW -> Res.string.outcome_unsure
+                OutcomeType.PLAN_MISSING_ANSWER -> Res.string.outcome_plan_missing
+                OutcomeType.AGREED_BUT_DIFFERS_FROM_PLAN -> Res.string.outcome_differs
+                OutcomeType.AGREED_AND_MATCHES_PLAN -> Res.string.outcome_matches
+            },
+        )
     val matches = type == OutcomeType.AGREED_AND_MATCHES_PLAN
     Surface(color = if (matches) Mist else Color(0xFFF9E5D6), shape = corners) {
         Text(
@@ -62,18 +74,17 @@ internal fun RehearsalSummary(
     send: (RevealIntent) -> Unit,
 ) {
     Caption(household)
-    Title("Rehearsal summary")
+    Title(stringResource(Res.string.summary_title))
     val counts = outcomeCounts(outcomes)
-    Text(counts.label(), style = MaterialTheme.typography.titleMedium)
+    Text(counts.text(), style = MaterialTheme.typography.titleMedium)
     if (counts.differedFromPlan + counts.missingFromPlan > 0) {
         val matched = counts.agreed - counts.differedFromPlan - counts.missingFromPlan
         Caption(
-            "Of the agreements, $matched matched the plan, ${counts.differedFromPlan} differed, " +
-                "and ${counts.missingFromPlan} had no saved answer.",
+            stringResource(Res.string.agreement_breakdown, matched, counts.differedFromPlan, counts.missingFromPlan),
         )
     }
     if (outcomes.isEmpty()) {
-        Caption("No questions were rehearsed.")
+        Caption(stringResource(Res.string.no_questions))
         return
     }
     Panel {

@@ -23,9 +23,31 @@ import pl.gotowi.domain.model.Timestamp
 import pl.gotowi.domain.rehearsal.RehearsalEngine
 import kotlin.time.Duration.Companion.days
 
+/** Descriptive demo text in the language active when the demo is created. People and the pet keep Polish names. */
+data class DemoText(
+    val household: String = "Kowalski family",
+    val gate: String = "Park gate",
+    val gateDetail: String = "Oak Street entrance",
+    val square: String = "Market square",
+    val squareDetail: String = "At the clock tower",
+    val cottage: String = "Grandma’s cottage",
+    val cottageDetail: String = "12 Orchard Lane",
+    val shelter: String = "Community shelter",
+    val shelterDetail: String = "Library, lower level",
+    val closet: String = "Hall closet",
+    val closetDetail: String = "Beside the front door",
+    val species: String = "Dog",
+    val aunt: String = "Aunt Ewa",
+    val uncle: String = "Uncle Jan",
+    val water: String = "Drinking water",
+    val food: String = "Shelf-stable food",
+    val torch: String = "Flashlight",
+)
+
 fun demoPlan(
     engine: RehearsalEngine,
     now: Timestamp,
+    text: DemoText = DemoText(),
 ): Plan {
     val members =
         listOf(
@@ -35,25 +57,25 @@ fun demoPlan(
         )
     val places =
         listOf(
-            Place(PlaceId("gate"), "Park gate", PlaceKind.NEAR_HOME, "Oak Street entrance"),
-            Place(PlaceId("square"), "Market square", PlaceKind.NEAR_HOME, "At the clock tower"),
-            Place(PlaceId("cottage"), "Grandma’s cottage", PlaceKind.OUTSIDE_TOWN, "12 Orchard Lane"),
-            Place(PlaceId("shelter"), "Community shelter", PlaceKind.SHELTER, "Library, lower level"),
-            Place(PlaceId("closet"), "Hall closet", PlaceKind.OTHER, "Beside the front door"),
+            Place(PlaceId("gate"), text.gate, PlaceKind.NEAR_HOME, text.gateDetail),
+            Place(PlaceId("square"), text.square, PlaceKind.NEAR_HOME, text.squareDetail),
+            Place(PlaceId("cottage"), text.cottage, PlaceKind.OUTSIDE_TOWN, text.cottageDetail),
+            Place(PlaceId("shelter"), text.shelter, PlaceKind.SHELTER, text.shelterDetail),
+            Place(PlaceId("closet"), text.closet, PlaceKind.OTHER, text.closetDetail),
         )
     var plan =
         Plan(
-            Household("Kowalski family", members, listOf(Pet(PetId("figa"), "Figa", "Dog"))),
+            Household(text.household, members, listOf(Pet(PetId("figa"), "Figa", text.species))),
             places,
             listOf(
-                Contact(ContactId("ewa"), "Aunt Ewa", "555 010 201", isOutsideTown = true),
-                Contact(ContactId("jan"), "Uncle Jan", "555 010 202", isOutsideTown = true),
+                Contact(ContactId("ewa"), text.aunt, "555 010 201", isOutsideTown = true),
+                Contact(ContactId("jan"), text.uncle, "555 010 202", isOutsideTown = true),
             ),
             supplies =
                 listOf(
-                    SupplyItem(SupplyItemId("water"), "Drinking water", SupplyCategory.HOME_SUPPLY, true, true),
-                    SupplyItem(SupplyItemId("food"), "Shelf-stable food", SupplyCategory.HOME_SUPPLY, true, true),
-                    SupplyItem(SupplyItemId("torch"), "Flashlight", SupplyCategory.EVACUATION_BACKPACK, false, true),
+                    SupplyItem(SupplyItemId("water"), text.water, SupplyCategory.HOME_SUPPLY, true, true),
+                    SupplyItem(SupplyItemId("food"), text.food, SupplyCategory.HOME_SUPPLY, true, true),
+                    SupplyItem(SupplyItemId("torch"), text.torch, SupplyCategory.EVACUATION_BACKPACK, false, true),
                 ),
         )
     val answers = mutableListOf<MemberAnswer>()

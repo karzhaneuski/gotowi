@@ -13,12 +13,7 @@ internal data class OutcomeCounts(
     val agreed: Int,
     val differedFromPlan: Int = 0,
     val missingFromPlan: Int = 0,
-) {
-    fun label(): String {
-        val differences = if (different == 1) "1 different answer" else "$different different answers"
-        return "$differences · $unsure unsure · $agreed agreed"
-    }
-}
+)
 
 internal fun outcomeCounts(outcomes: List<QuestionOutcome>): OutcomeCounts {
     val different = outcomes.count { it.type == OutcomeType.DISAGREEMENT }
@@ -32,63 +27,37 @@ internal fun outcomeCounts(outcomes: List<QuestionOutcome>): OutcomeCounts {
     )
 }
 
-internal fun List<Member>.nameOf(id: MemberId): String = firstOrNull { it.id == id }?.name ?: "Former member"
+internal fun List<Member>.nameOf(
+    id: MemberId,
+    former: String,
+): String = firstOrNull { it.id == id }?.name ?: former
 
 internal fun absentMembers(
     members: List<Member>,
     participants: List<MemberId>,
 ): List<Member> = members.filterNot { it.id in participants }
 
-private fun List<String>.people(): String =
-    when (size) {
-        0 -> ""
-        1 -> single()
-        else -> dropLast(1).joinToString(", ") + " and " + last()
-    }
+/** Who would act differently today and why; rendered into a sentence by [ConsequenceText]. */
+internal data class Consequence(
+    val kind: Kind,
+    val topic: QuestionTopic,
+    val people: List<String>,
+) {
+    enum class Kind { SPLIT, UNSURE }
+}
 
 internal fun consequence(
     outcome: QuestionOutcome,
     members: List<Member>,
-    subject: String?,
-): String? {
-    val affected =
+    former: String,
+): Consequence? {
+    val (kind, affected) =
         when (outcome.type) {
-            OutcomeType.DISAGREEMENT -> outcome.answers.filter { it.answer is Answer.Chosen }.distinctBy { it.answer }
-            OutcomeType.SOMEONE_DOESNT_KNOW -> outcome.answers.filter { it.answer == Answer.DontKnow }
+            OutcomeType.DISAGREEMENT ->
+                Consequence.Kind.SPLIT to outcome.answers.filter { it.answer is Answer.Chosen }.distinctBy { it.answer }
+            OutcomeType.SOMEONE_DOESNT_KNOW ->
+                Consequence.Kind.UNSURE to outcome.answers.filter { it.answer == Answer.DontKnow }
             else -> return null
         }
-    val names = affected.map { members.nameOf(it.memberId) }.people()
-    val topic = outcome.question.topic
-    return if (outcome.type == OutcomeType.DISAGREEMENT) {
-        "Today $names would ${splitAction(topic, subject)}."
-    } else {
-        "$names wouldn't know ${unknownAction(topic, subject)}."
-    }
+    return Consequence(kind, outcome.question.topic, affected.map { members.nameOf(it.memberId, former) })
 }
-
-private fun splitAction(
-    topic: QuestionTopic,
-    subject: String?,
-): String =
-    when (topic) {
-        QuestionTopic.MEETING_POINT_NEAR_HOME, QuestionTopic.MEETING_POINT_OUTSIDE_TOWN -> "wait in different places"
-        QuestionTopic.OUTSIDE_TOWN_CONTACT -> "call different contacts"
-        QuestionTopic.CHILD_PICKUP -> "expect different people to pick up ${subject ?: "the child"}"
-        QuestionTopic.BACKPACK_LOCATION -> "look for the backpack in different places"
-        QuestionTopic.PET_CARETAKER -> "expect different people to take ${subject ?: "the pet"}"
-        QuestionTopic.NEAREST_SHELTER -> "head to different shelters"
-    }
-
-private fun unknownAction(
-    topic: QuestionTopic,
-    subject: String?,
-): String =
-    when (topic) {
-        QuestionTopic.MEETING_POINT_NEAR_HOME, QuestionTopic.MEETING_POINT_OUTSIDE_TOWN,
-        QuestionTopic.NEAREST_SHELTER,
-        -> "where to go"
-        QuestionTopic.OUTSIDE_TOWN_CONTACT -> "who to call"
-        QuestionTopic.CHILD_PICKUP -> "who would pick up ${subject ?: "the child"}"
-        QuestionTopic.BACKPACK_LOCATION -> "where to find the backpack"
-        QuestionTopic.PET_CARETAKER -> "who would take ${subject ?: "the pet"}"
-    }

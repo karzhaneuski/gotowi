@@ -56,7 +56,7 @@ class ScreenStoreIntegrationTest {
             val draft = app.navigator.screen
             editor(EditorIntent.Delete)
             assertEquals(
-                Effect.ShowError("Couldn't save your plan. Check free space and try again."),
+                Effect.ShowError(Effect.Problem.SAVE),
                 app.session.error,
             )
             assertEquals(Fixtures.completePlan, app.session.plan)
@@ -87,7 +87,7 @@ class ScreenStoreIntegrationTest {
             val app = AppStores(AppContainer(JsonPlanStorage(unreadable), demo), this)
             assertEquals(Screen.Loading, app.navigator.screen)
             assertEquals(
-                Effect.ShowError("Couldn't open your plan. Check your storage and try again."),
+                Effect.ShowError(Effect.Problem.OPEN),
                 app.session.error,
             )
         }
@@ -98,7 +98,7 @@ class ScreenStoreIntegrationTest {
             val corrupted = JsonPlanStorage(InMemoryTextStore("{ private content"))
             val app = AppStores(AppContainer(corrupted, demo), this)
             assertEquals(
-                Effect.ShowError("This plan file is damaged or uses an unsupported format.", canReset = true),
+                Effect.ShowError(Effect.Problem.DAMAGED, canReset = true),
                 app.session.error,
             )
             app.session.resetUnreadable()

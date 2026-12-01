@@ -15,9 +15,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import org.jetbrains.compose.resources.stringResource
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.model.Question
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.cannot_rehearse
+import pl.gotowi.resources.caption_demo_household
+import pl.gotowi.resources.caption_household_plan
+import pl.gotowi.resources.choose_answer
+import pl.gotowi.resources.decisions_empty
+import pl.gotowi.resources.entry_add
+import pl.gotowi.resources.plan_editor
+import pl.gotowi.resources.review_last
+import pl.gotowi.resources.start_rehearsal
+import pl.gotowi.resources.summary_agreed
+import pl.gotowi.resources.summary_ready
+import pl.gotowi.resources.summary_saved
+import pl.gotowi.resources.supply_ready
+import pl.gotowi.resources.view_readiness
 import pl.gotowi.ui.Action
 import pl.gotowi.ui.Caption
 import pl.gotowi.ui.Line
@@ -40,36 +56,45 @@ fun EditorPage(
     val section = state.section
     when {
         section == null -> {
-            Caption(if (demo) "Demo household" else "Household plan")
+            Caption(stringResource(if (demo) Res.string.caption_demo_household else Res.string.caption_household_plan))
             Title(plan.household.name)
             val canRehearse = questions.isNotEmpty() && plan.household.members.isNotEmpty()
             var selecting by remember { mutableStateOf(false) }
-            Action("Start rehearsal", primary = true, enabled = canRehearse) { selecting = true }
+            Action(
+                stringResource(Res.string.start_rehearsal),
+                primary = true,
+                enabled = canRehearse,
+            ) { selecting = true }
             if (selecting) {
                 AttendanceDialog(plan.household.members, dismiss = { selecting = false }) { participants ->
                     selecting = false
                     send(EditorIntent.StartWith(participants, questions))
                 }
             }
-            if (!canRehearse) Caption("Add a member and a meeting place to start your first rehearsal.")
+            if (!canRehearse) Caption(stringResource(Res.string.cannot_rehearse))
             if (plan.rehearsals
                     .lastOrNull()
                     ?.outcomes
                     ?.isNotEmpty() == true
             ) {
-                Action("Review last rehearsal") { send(EditorIntent.Review) }
+                Action(stringResource(Res.string.review_last)) { send(EditorIntent.Review) }
             }
-            Action("View readiness") { send(EditorIntent.Readiness) }
-            SectionTitle("Plan editor")
+            Action(stringResource(Res.string.view_readiness)) { send(EditorIntent.Readiness) }
+            SectionTitle(stringResource(Res.string.plan_editor))
             Panel {
                 for (group in Section.entries) {
                     val summary =
                         when (group) {
-                            Section.DECISIONS -> "${plan.decisions.size} agreed"
-                            Section.SUPPLIES -> "${plan.supplies.count { it.isChecked }} of ${plan.supplies.size} ready"
-                            else -> "${plan.entries(group).size} saved"
+                            Section.DECISIONS -> stringResource(Res.string.summary_agreed, plan.decisions.size)
+                            Section.SUPPLIES ->
+                                stringResource(
+                                    Res.string.summary_ready,
+                                    plan.supplies.count { it.isChecked },
+                                    plan.supplies.size,
+                                )
+                            else -> stringResource(Res.string.summary_saved, plan.entries(group).size)
                         }
-                    ListLink(group.title, summary) { send(EditorIntent.Open(group)) }
+                    ListLink(group.title(), summary) { send(EditorIntent.Open(group)) }
                     if (group != Section.entries.last()) HorizontalDivider(color = Line)
                 }
             }
@@ -77,17 +102,20 @@ fun EditorPage(
         state.form != null -> FormPage(section, state.form, send)
         section == Section.DECISIONS -> DecisionsPage(plan, questions, send)
         else -> {
-            Title(section.title)
-            Action("Add ${section.singular}", primary = true) { send(EditorIntent.Edit(EntryForm())) }
+            Title(section.title())
+            Action(
+                stringResource(Res.string.entry_add, section.noun()),
+                primary = true,
+            ) { send(EditorIntent.Edit(EntryForm())) }
             val entries = plan.entries(section)
-            if (entries.isEmpty()) Caption("No ${section.title.lowercase()} yet.")
+            if (entries.isEmpty()) Caption(section.emptyText())
             for (entry in entries) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (section == Section.SUPPLIES) {
                         Checkbox(
                             entry.checked,
                             { send(EditorIntent.Toggle(entry)) },
-                            Modifier.described("${entry.name} ready"),
+                            Modifier.described(stringResource(Res.string.supply_ready, entry.name)),
                         )
                     }
                     ListLink(entry.name, entry.subtitle(section)) { send(EditorIntent.Edit(entry)) }
@@ -104,8 +132,8 @@ private fun DecisionsPage(
     questions: List<Question>,
     send: (EditorIntent) -> Unit,
 ) {
-    Title("Decisions")
-    if (questions.isEmpty()) Caption("Add places, contacts or household responsibilities to choose your answers.")
+    Title(Section.DECISIONS.title())
+    if (questions.isEmpty()) Caption(stringResource(Res.string.decisions_empty))
     for (question in questions) {
         Panel {
             Text(question.prompt())
@@ -113,7 +141,10 @@ private fun DecisionsPage(
             var expanded by remember(question.key) { mutableStateOf(false) }
             Column {
                 TextButton({ expanded = true }) {
-                    Text(question.options.firstOrNull { it.ref == current }?.label ?: "Choose an answer")
+                    Text(
+                        question.options.firstOrNull { it.ref == current }?.label
+                            ?: stringResource(Res.string.choose_answer),
+                    )
                 }
                 DropdownMenu(expanded, { expanded = false }) {
                     question.options.forEach {

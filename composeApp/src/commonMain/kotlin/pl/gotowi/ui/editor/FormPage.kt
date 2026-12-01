@@ -13,12 +13,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import pl.gotowi.domain.model.MemberRole
 import pl.gotowi.domain.model.PlaceKind
 import pl.gotowi.domain.model.SupplyCategory
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.entry_add
+import pl.gotowi.resources.entry_edit
+import pl.gotowi.resources.entry_remove
+import pl.gotowi.resources.entry_save
+import pl.gotowi.resources.field_address
+import pl.gotowi.resources.field_name
+import pl.gotowi.resources.field_phone
+import pl.gotowi.resources.field_species
+import pl.gotowi.resources.keep_entry
+import pl.gotowi.resources.remove
+import pl.gotowi.resources.remove_entry_text
+import pl.gotowi.resources.remove_entry_title
 import pl.gotowi.ui.Action
 import pl.gotowi.ui.Field
 import pl.gotowi.ui.Title
+import pl.gotowi.ui.contactReach
 import pl.gotowi.ui.label
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -26,7 +41,7 @@ import pl.gotowi.ui.label
 private fun <T> Choices(
     options: List<T>,
     selected: T,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     choose: (T) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -43,27 +58,26 @@ fun FormPage(
     send: (EditorIntent) -> Unit,
 ) {
     val change: (EntryForm) -> Unit = { send(EditorIntent.Change(it)) }
-    val verb = if (form.id == null) "Add" else "Edit"
-    Title("$verb ${section.singular}")
-    Field("Name", form.name) { change(form.copy(name = it)) }
+    Title(stringResource(if (form.id == null) Res.string.entry_add else Res.string.entry_edit, section.noun()))
+    Field(stringResource(Res.string.field_name), form.name) { change(form.copy(name = it)) }
     when (section) {
         Section.MEMBERS -> {
-            Field("Phone number", form.detail) { change(form.copy(detail = it)) }
-            Choices(MemberRole.entries, form.role, { if (it == MemberRole.ADULT) "Adult" else "Child" }) {
+            Field(stringResource(Res.string.field_phone), form.detail) { change(form.copy(detail = it)) }
+            Choices(MemberRole.entries, form.role, { it.label() }) {
                 change(form.copy(role = it))
             }
         }
-        Section.PETS -> Field("Species", form.detail) { change(form.copy(detail = it)) }
+        Section.PETS -> Field(stringResource(Res.string.field_species), form.detail) { change(form.copy(detail = it)) }
         Section.PLACES -> {
-            Field("Address or directions", form.detail) { change(form.copy(detail = it)) }
+            Field(stringResource(Res.string.field_address), form.detail) { change(form.copy(detail = it)) }
             Choices(PlaceKind.entries, form.kind, { it.label() }) { change(form.copy(kind = it)) }
         }
         Section.CONTACTS -> {
-            Field("Phone number", form.detail) { change(form.copy(detail = it)) }
+            Field(stringResource(Res.string.field_phone), form.detail) { change(form.copy(detail = it)) }
             Choices(
                 listOf(false, true),
                 form.outside,
-                { if (it) "Outside town" else "Local" },
+                { contactReach(it) },
             ) { change(form.copy(outside = it)) }
         }
         Section.SUPPLIES ->
@@ -74,22 +88,24 @@ fun FormPage(
             ) { change(form.copy(category = it)) }
         Section.DECISIONS -> return
     }
-    Action("Save ${section.singular}", primary = true, enabled = form.name.isNotBlank()) { send(EditorIntent.Save) }
+    Action(stringResource(Res.string.entry_save, section.noun()), primary = true, enabled = form.name.isNotBlank()) {
+        send(EditorIntent.Save)
+    }
     if (form.id != null) {
         var confirm by remember { mutableStateOf(false) }
-        TextButton({ confirm = true }) { Text("Remove ${section.singular}") }
+        TextButton({ confirm = true }) { Text(stringResource(Res.string.entry_remove, section.noun())) }
         if (confirm) {
             AlertDialog(
                 onDismissRequest = { confirm = false },
-                title = { Text("Remove ${form.name}?") },
-                text = { Text("This entry and any plan decisions that use it will be removed.") },
+                title = { Text(stringResource(Res.string.remove_entry_title, form.name)) },
+                text = { Text(stringResource(Res.string.remove_entry_text)) },
                 confirmButton = {
                     TextButton({
                         confirm = false
                         send(EditorIntent.Delete)
-                    }) { Text("Remove") }
+                    }) { Text(stringResource(Res.string.remove)) }
                 },
-                dismissButton = { TextButton({ confirm = false }) { Text("Keep entry") } },
+                dismissButton = { TextButton({ confirm = false }) { Text(stringResource(Res.string.keep_entry)) } },
             )
         }
     }

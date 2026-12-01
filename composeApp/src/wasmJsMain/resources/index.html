@@ -7,6 +7,17 @@
   <link rel="icon" href="data:,">
   <title>Gotowi · Household crisis plan</title>
   <style>html, body { width: 100%; height: 100%; margin: 0; background: #f8f7f1; }</style>
+  <script>
+    // Lets the in-app EN/PL switch override the browser language for Compose resources.
+    (function () {
+      var languages = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
+      Object.defineProperty(Navigator.prototype, "languages", Object.assign({}, languages, {
+        get: function () {
+          return window.__customLocale ? [window.__customLocale] : languages.get.apply(this);
+        }
+      }));
+    })();
+  </script>
   <script defer src="./gotowi.js"></script>
 </head>
 <body><noscript>Enable JavaScript to open Gotowi.</noscript></body>

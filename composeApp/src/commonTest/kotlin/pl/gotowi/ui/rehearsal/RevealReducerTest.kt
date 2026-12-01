@@ -4,6 +4,9 @@ import pl.gotowi.app.Effect
 import pl.gotowi.app.Screen
 import pl.gotowi.domain.Fixtures
 import pl.gotowi.domain.rehearsal.DefaultRehearsalEngine
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.next_question
+import pl.gotowi.resources.view_readiness
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,8 +33,8 @@ class RevealReducerTest {
 
     @Test
     fun primaryAdvancesUntilTheLastQuestionIncludingSingleQuestionReviews() {
-        assertEquals(ReviewAction("Next question", RevealIntent.Show(1)), primaryAction(0, 1))
-        assertEquals(ReviewAction("View readiness", RevealIntent.Readiness), primaryAction(1, 1))
+        assertEquals(ReviewAction(Res.string.next_question, RevealIntent.Show(1)), primaryAction(0, 1))
+        assertEquals(ReviewAction(Res.string.view_readiness, RevealIntent.Readiness), primaryAction(1, 1))
         assertEquals(primaryAction(1, 1), primaryAction(0, 0))
         assertNull(reduce(first, RevealIntent.Readiness).effect)
         assertEquals(Effect.OpenDashboard, reduce(last, RevealIntent.Readiness).effect)

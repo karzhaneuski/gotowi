@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import org.jetbrains.compose.resources.stringResource
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.route_illustration
 import pl.gotowi.ui.Pine
 import pl.gotowi.ui.corners
 import pl.gotowi.ui.described
@@ -26,7 +29,7 @@ fun RouteIllustration() {
             .fillMaxWidth()
             .aspectRatio(2.55f)
             .clip(corners)
-            .described("Map of a home and a meeting point"),
+            .described(stringResource(Res.string.route_illustration)),
     ) {
         drawRect(Color(0xFFE1E9D7))
         withTransform({ scale(size.width / 360f, size.height / 140f, Offset.Zero) }) {

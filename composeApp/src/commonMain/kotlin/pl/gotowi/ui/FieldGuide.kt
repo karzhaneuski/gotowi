@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import pl.gotowi.AppInfo
 
 val Paper = Color(0xFFF8F7F1)
 val Ink = Color(0xFF172F2A)
@@ -66,6 +67,7 @@ val corners = RoundedCornerShape(12.dp)
 fun Masthead(
     back: (() -> Unit)?,
     backLabel: String,
+    trailing: @Composable () -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 60.dp),
@@ -81,8 +83,9 @@ fun Masthead(
                 drawLine(Color.White, Offset(w * .27f, h * .68f), Offset(w * .73f, h * .68f), w * .11f)
             }
         }
-        Text("Gotowi", Modifier.padding(start = 9.dp), fontWeight = FontWeight.Bold, fontSize = 23.sp)
+        Text(AppInfo.NAME, Modifier.padding(start = 9.dp), fontWeight = FontWeight.Bold, fontSize = 23.sp)
         Spacer(Modifier.weight(1f))
+        trailing()
         if (back != null) TextButton(onClick = back) { Text(backLabel) }
     }
     HorizontalDivider(color = Line)

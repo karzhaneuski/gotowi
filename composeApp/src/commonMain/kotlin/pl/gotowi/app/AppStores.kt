@@ -1,5 +1,8 @@
 package pl.gotowi.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import pl.gotowi.ui.editor.EditorIntent
 import pl.gotowi.ui.editor.reduce
@@ -18,6 +21,9 @@ class AppStores(
     scope: CoroutineScope,
 ) {
     val navigator = Navigator()
+
+    /** Language chosen with the in-app switch; null follows the system locale. */
+    var language by mutableStateOf<String?>(null)
     val session = PlanSession(services, scope, navigator)
     private val handler = EffectHandler(services, session, navigator)
     val welcome = store<Screen.Welcome, WelcomeIntent>(::reduce)

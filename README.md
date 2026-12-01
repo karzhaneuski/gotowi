@@ -14,6 +14,7 @@ the piece most plans skip: **rehearsing the plan with everyone in the household*
 - Build a household plan with members, pets, emergency contacts, meeting points, shelter directions and supply checklists.
 - Select who is present and pass one device between participants for private answers.
 - Review disagreements, agree on a plan answer, then rehearse again to confirm everyone knows it.
+- English and Polish UI: follows the system language, with an EN/PL switch in the top bar.
 - Track readiness across plan completeness, rehearsal results, recency and supplies. Keep a printable plan card with the next rehearsal date.
 
 The web app downloads its static assets on first load. Household data stays on the device. Demo edits use separate storage.
@@ -27,6 +28,22 @@ The web app downloads its static assets on first load. Household data stays on t
 | [Pass the phone](docs/screenshots/pass-the-phone.png) | [Browser](docs/screenshots/browser.png) | [Plan card](docs/screenshots/plan-card.png) |
 
 [Desktop window](docs/screenshots/desktop-window.png)
+
+In Polish: [Reveal](docs/screenshots/pl-reveal.png) · [Rehearsal summary](docs/screenshots/pl-summary.png) · [Plan card](docs/screenshots/pl-plan-card.png)
+
+## Languages
+
+All UI text lives in Compose Multiplatform resources: `composeResources/values/strings.xml` (English, the
+default) and `composeResources/values-pl/strings.xml` (Polish). Counts use `<plurals>`, so Polish gets its
+one / few / many forms ("1 niepewna", "2 różne odpowiedzi", "165 dni temu"). Sentences that mention people
+use colon constructions ("Kto odbiera: Zosia?") so names never need declension.
+
+The app follows the system locale; the EN/PL button in the top bar overrides it for the session
+(`LocalAppLocale`, one `actual` per platform; on the web an `index.html` shim lets Compose read the chosen
+language). Pure logic returns data, not text (`Effect.Problem`, `Consequence`, `OutcomeCounts`), and
+composables pick the wording. `StringResourcesTest` checks that both languages define the same keys,
+plural categories and placeholders. The demo household keeps its Polish people and pet names in both
+languages; its places, contacts and supplies are written in the language active when the demo is created.
 
 ## Targets
 
@@ -146,20 +163,20 @@ The task counts nonblank, noncomment Kotlin lines in each source set.
 
 | Source set | LOC | Compiled for |
 |---|---:|---|
-| commonMain | 2,936 | All targets |
-| nonWebMain | 41 | Android and desktop file storage |
-| androidMain | 29 | Android |
-| jvmMain | 22 | Desktop |
-| wasmJsMain | 54 | Web |
-| commonTest | 1,263 | Shared tests |
+| commonMain | 3,380 | All targets |
+| nonWebMain | 43 | Android and desktop file storage |
+| androidMain | 52 | Android (entry point, locale override) |
+| jvmMain | 40 | Desktop (entry point, locale override) |
+| wasmJsMain | 73 | Web (entry point, browser storage, locale override) |
+| commonTest | 1,276 | Shared tests |
 | nonWebTest | 52 | File-storage tests |
-| jvmTest | 23 | Web-font glyph guard (reads sources on the JVM) |
+| jvmTest | 100 | Resource checks: EN/PL key parity, web-font glyph guard (read sources on the JVM) |
 
 | Shared-code figure | Lines | Share |
 |---|---:|---:|
-| `commonMain` / all production code | 2,936 / 3,082 | **95.3%** |
-| `commonMain` + `nonWebMain` (shared by Android and desktop) / all production code | 2,977 / 3,082 | **96.6%** |
-| `wasmJsMain` (browser only) / all production code | 54 / 3,082 | 1.8% |
+| `commonMain` / all production code | 3,380 / 3,588 | **94.2%** |
+| `commonMain` + `nonWebMain` (shared by Android and desktop) / all production code | 3,423 / 3,588 | **95.4%** |
+| `wasmJsMain` (browser only) / all production code | 73 / 3,588 | 2.0% |
 
 `nonWebMain` is an intermediate source set that `androidMain` and `jvmMain` both depend on. It holds the
 code that needs a real file system (`FileTextStore`, atomic write-then-move via kotlinx-io, and
@@ -198,6 +215,11 @@ Code style is enforced by ktlint (`ktlint_official`); `./gradlew ktlintFormat` f
   punctuation used in the UI (`·`, `’`, `—`, `…`) render; symbols such as `✓`, `→` and emoji do not, so the
   UI draws icons instead (guarded by `WebGlyphTest`). Emoji typed by the user would show as empty boxes.
 - **Android has been tested on the emulator only**, not on physical devices.
+- **The EN/PL choice is not saved.** It lasts for the session; on the next launch the app follows the system
+  language again. The demo household keeps the language it was created in until it is re-created.
+- **The manual language switch was verified in the browser.** On desktop and Android it follows the official
+  Compose Multiplatform recipe (`Locale.setDefault`, and an updated `Configuration` on Android) and compiles,
+  but has not been exercised by hand there.
 
 ## License
 

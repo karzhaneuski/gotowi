@@ -4,10 +4,13 @@ import pl.gotowi.domain.readiness.DefaultReadinessScorer
 import pl.gotowi.domain.rehearsal.DefaultRehearsalEngine
 import pl.gotowi.domain.storage.PlanStorage
 import pl.gotowi.domain.time.Clock
+import pl.gotowi.ui.onboarding.DemoText
 
+/** [demoText] supplies the demo household's wording; production passes the localized resources. */
 class AppContainer(
     storage: PlanStorage,
     demoStorage: PlanStorage,
+    val demoText: suspend () -> DemoText = { DemoText() },
 ) {
     val engine = DefaultRehearsalEngine()
     val repository = PlanRepository(storage, engine)

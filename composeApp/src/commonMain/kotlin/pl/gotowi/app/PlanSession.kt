@@ -33,7 +33,7 @@ class PlanSession(
             demo = example
             error = null
             navigator.reset(Screen.Loading)
-            val result = storage("Couldn't open your plan. Check your storage and try again.") { repository.load() }
+            val result = storage(Effect.Problem.OPEN) { repository.load() }
             when (result) {
                 is PlanLoadResult.Loaded -> {
                     currentPlan = result.plan
@@ -46,10 +46,7 @@ class PlanSession(
                         // The user's own plan is never discarded without an explicit reset.
                         result is PlanLoadResult.Corrupted ->
                             error =
-                                Effect.ShowError(
-                                    "This plan file is damaged or uses an unsupported format.",
-                                    canReset = true,
-                                )
+                                Effect.ShowError(Effect.Problem.DAMAGED, canReset = true)
                         else -> navigator.reset(Screen.Welcome())
                     }
                 null -> Unit
@@ -57,7 +54,7 @@ class PlanSession(
         }
 
     private suspend fun seedDemo() =
-        write(demoPlan(services.engine, services.clock.now())) {
+        write(demoPlan(services.engine, services.clock.now(), services.demoText())) {
             navigator.reset(Screen.Editor())
         }
 
@@ -71,7 +68,7 @@ class PlanSession(
         onSaved: () -> Unit,
     ) {
         val saved =
-            storage("Couldn't save your plan. Check free space and try again.") { repository.save(value) } ?: return
+            storage(Effect.Problem.SAVE) { repository.save(value) } ?: return
         currentPlan = saved
         onSaved()
     }
@@ -79,7 +76,7 @@ class PlanSession(
     fun resetUnreadable() {
         if (error?.canReset != true) return
         runIO {
-            storage("Couldn't reset your plan. Check your storage and try again.") { repository.clear() }
+            storage(Effect.Problem.RESET) { repository.clear() }
                 ?: return@runIO
             error = null
             demo = false
@@ -96,13 +93,13 @@ class PlanSession(
     }
 
     private suspend fun <T : Any> storage(
-        message: String,
+        problem: Effect.Problem,
         operation: suspend () -> T,
     ): T? =
         try {
             operation()
         } catch (_: IOException) {
-            showError(Effect.ShowError(message))
+            showError(Effect.ShowError(problem))
             null
         }
 

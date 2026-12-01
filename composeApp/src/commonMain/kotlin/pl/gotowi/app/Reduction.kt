@@ -61,8 +61,11 @@ sealed interface Effect {
         val answers: List<MemberAnswer>,
     ) : Effect
 
+    /** A storage problem shown to the user; the UI chooses the localized wording. */
     data class ShowError(
-        val message: String,
+        val problem: Problem,
         val canReset: Boolean = false,
     ) : Effect
+
+    enum class Problem { OPEN, SAVE, RESET, DAMAGED }
 }

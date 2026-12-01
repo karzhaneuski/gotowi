@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,10 +26,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import pl.gotowi.app.AppStores
+import pl.gotowi.app.Effect
 import pl.gotowi.app.Screen
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.continue_rehearsal
+import pl.gotowi.resources.end_rehearsal_text
+import pl.gotowi.resources.end_rehearsal_title
+import pl.gotowi.resources.error_damaged
+import pl.gotowi.resources.error_open
+import pl.gotowi.resources.error_reset
+import pl.gotowi.resources.error_save
+import pl.gotowi.resources.language_switch_description
+import pl.gotowi.resources.language_switch_label
+import pl.gotowi.resources.language_switch_tag
+import pl.gotowi.resources.leave_demo
+import pl.gotowi.resources.nav_back
+import pl.gotowi.resources.nav_end_rehearsal
+import pl.gotowi.resources.nav_exit_demo
+import pl.gotowi.resources.open_failed_title
+import pl.gotowi.resources.reset_confirm
+import pl.gotowi.resources.reset_keep
+import pl.gotowi.resources.reset_text
+import pl.gotowi.resources.reset_title
+import pl.gotowi.resources.reset_unreadable
+import pl.gotowi.resources.return_to_edit
+import pl.gotowi.resources.save_failed_title
+import pl.gotowi.resources.try_again
 import pl.gotowi.ui.Action
+import pl.gotowi.ui.LocalAppLocale
 import pl.gotowi.ui.Masthead
 import pl.gotowi.ui.Paper
 import pl.gotowi.ui.Title
@@ -45,6 +75,13 @@ import pl.gotowi.ui.rehearsal.visibleTurn
 
 @Composable
 fun App(store: AppStores) {
+    CompositionLocalProvider(LocalAppLocale provides store.language) {
+        key(store.language) { AppContent(store) }
+    }
+}
+
+@Composable
+private fun AppContent(store: AppStores) {
     val page = store.navigator.screen
     MaterialTheme(colorScheme = guideColors) {
         Scaffold { insets ->
@@ -52,11 +89,13 @@ fun App(store: AppStores) {
             Column(Modifier.fillMaxSize().background(background).padding(insets)) {
                 val demoHome = store.session.demo && page is Screen.Editor && page.section == null
                 val label =
-                    when {
-                        page is Screen.Drill -> "End rehearsal"
-                        demoHome -> "Exit demo"
-                        else -> "Back"
-                    }
+                    stringResource(
+                        when {
+                            page is Screen.Drill -> Res.string.nav_end_rehearsal
+                            demoHome -> Res.string.nav_exit_demo
+                            else -> Res.string.nav_back
+                        },
+                    )
                 val back: (() -> Unit)? =
                     when {
                         page is Screen.Card -> {
@@ -65,7 +104,7 @@ fun App(store: AppStores) {
                         store.canBack && page != Screen.Loading -> store::back
                         else -> null
                     }
-                Masthead(back, label)
+                Masthead(back, label) { LanguageSwitch { store.language = it } }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     key(page.scrollKey()) {
                         Column(
@@ -107,14 +146,10 @@ private fun ScreenContent(
             if (store.session.error == null) {
                 CircularProgressIndicator()
             } else {
-                Title("Could not open your plan")
-                Text(
-                    store.session.error
-                        ?.message
-                        .orEmpty(),
-                )
-                Action("Try again", primary = true) { store.session.open(store.session.demo) }
-                if (store.session.demo) Action("Leave demo") { store.session.open(false) }
+                Title(stringResource(Res.string.open_failed_title))
+                store.session.error?.let { Text(it.problem.message()) }
+                Action(stringResource(Res.string.try_again), primary = true) { store.session.open(store.session.demo) }
+                if (store.session.demo) Action(stringResource(Res.string.leave_demo)) { store.session.open(false) }
                 if (store.session.error?.canReset == true) ResetAction(store)
             }
         is Screen.Welcome -> WelcomePage(page) { store.welcome.send(page, it) }
@@ -143,28 +178,31 @@ private fun StoreDialogs(store: AppStores) {
     if (drill?.confirmingEnd == true) {
         AlertDialog(
             onDismissRequest = { store.drill.send(drill, DrillIntent.Continue) },
-            title = { Text("End this rehearsal?") },
-            text = { Text("Answers from this unfinished rehearsal will be discarded.") },
+            title = { Text(stringResource(Res.string.end_rehearsal_title)) },
+            text = { Text(stringResource(Res.string.end_rehearsal_text)) },
             confirmButton = {
                 TextButton(
                     { store.drill.send(drill, DrillIntent.ConfirmEnd) },
-                ) { Text("End rehearsal") }
+                ) { Text(stringResource(Res.string.nav_end_rehearsal)) }
             },
-            dismissButton = { TextButton({ store.drill.send(drill, DrillIntent.Continue) }) { Text("Continue") } },
+            dismissButton = {
+                TextButton(
+                    { store.drill.send(drill, DrillIntent.Continue) },
+                ) { Text(stringResource(Res.string.continue_rehearsal)) }
+            },
         )
     }
-    if (store.session.error != null && store.navigator.screen != Screen.Loading) {
+    val error = store.session.error
+    if (error != null && store.navigator.screen != Screen.Loading) {
         AlertDialog(
             onDismissRequest = store.session::dismissError,
-            title = { Text("Could not save your plan") },
-            text = {
-                Text(
-                    store.session.error
-                        ?.message
-                        .orEmpty(),
-                )
+            title = { Text(stringResource(Res.string.save_failed_title)) },
+            text = { Text(error.problem.message()) },
+            confirmButton = {
+                TextButton(
+                    store.session::dismissError,
+                ) { Text(stringResource(Res.string.return_to_edit)) }
             },
-            confirmButton = { TextButton(store.session::dismissError) { Text("Return to edit") } },
         )
     }
 }
@@ -172,19 +210,40 @@ private fun StoreDialogs(store: AppStores) {
 @Composable
 private fun ResetAction(store: AppStores) {
     var confirm by remember { mutableStateOf(false) }
-    Action("Reset unreadable plan") { confirm = true }
+    Action(stringResource(Res.string.reset_unreadable)) { confirm = true }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Delete this saved plan?") },
-            text = { Text("This permanently removes the unreadable file so you can start again.") },
+            title = { Text(stringResource(Res.string.reset_title)) },
+            text = { Text(stringResource(Res.string.reset_text)) },
             confirmButton = {
                 TextButton({
                     confirm = false
                     store.session.resetUnreadable()
-                }) { Text("Delete plan") }
+                }) { Text(stringResource(Res.string.reset_confirm)) }
             },
-            dismissButton = { TextButton({ confirm = false }) { Text("Keep file") } },
+            dismissButton = { TextButton({ confirm = false }) { Text(stringResource(Res.string.reset_keep)) } },
         )
+    }
+}
+
+@Composable
+private fun Effect.Problem.message(): String =
+    stringResource(
+        when (this) {
+            Effect.Problem.OPEN -> Res.string.error_open
+            Effect.Problem.SAVE -> Res.string.error_save
+            Effect.Problem.RESET -> Res.string.error_reset
+            Effect.Problem.DAMAGED -> Res.string.error_damaged
+        },
+    )
+
+/** Shows the other language (PL in English, EN in Polish); the tag comes from the active resources. */
+@Composable
+private fun LanguageSwitch(switch: (String) -> Unit) {
+    val tag = stringResource(Res.string.language_switch_tag)
+    val description = stringResource(Res.string.language_switch_description)
+    TextButton({ switch(tag) }, Modifier.semantics { contentDescription = description }) {
+        Text(stringResource(Res.string.language_switch_label))
     }
 }

@@ -15,18 +15,15 @@ import pl.gotowi.domain.model.SupplyCategory
 import pl.gotowi.domain.model.SupplyItem
 import pl.gotowi.domain.model.SupplyItemId
 import pl.gotowi.ui.entryId
-import pl.gotowi.ui.label
 
-enum class Section(
-    val title: String,
-    val singular: String,
-) {
-    MEMBERS("Members", "member"),
-    PETS("Pets", "pet"),
-    PLACES("Places", "place"),
-    CONTACTS("Contacts", "contact"),
-    DECISIONS("Decisions", "decision"),
-    SUPPLIES("Supplies", "item"),
+/** Plan editor sections, in display order. Their labels live in SectionText.kt. */
+enum class Section {
+    MEMBERS,
+    PETS,
+    PLACES,
+    CONTACTS,
+    DECISIONS,
+    SUPPLIES,
 }
 
 data class EntryForm(
@@ -39,19 +36,7 @@ data class EntryForm(
     val category: SupplyCategory = SupplyCategory.HOME_SUPPLY,
     val checked: Boolean = false,
     val suggestion: Boolean = false,
-) {
-    fun subtitle(section: Section): String =
-        listOfNotNull(
-            when (section) {
-                Section.MEMBERS -> if (role == MemberRole.ADULT) "Adult" else "Child"
-                Section.PLACES -> kind.label()
-                Section.CONTACTS -> if (outside) "Outside town" else "Local"
-                Section.SUPPLIES -> category.label() + if (suggestion) " · Suggestion" else ""
-                else -> null
-            },
-            detail.ifBlank { null },
-        ).joinToString(" · ")
-}
+)
 
 fun Plan.entries(section: Section): List<EntryForm> =
     when (section) {

@@ -20,8 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import pl.gotowi.domain.model.Member
 import pl.gotowi.domain.model.MemberId
+import pl.gotowi.resources.Res
+import pl.gotowi.resources.attendance_title
+import pl.gotowi.resources.cancel
+import pl.gotowi.resources.start_rehearsal
 
 internal data class Attendance(
     val household: List<Member>,
@@ -41,7 +46,7 @@ internal fun AttendanceDialog(
     var attendance by remember(members) { mutableStateOf(Attendance(members)) }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Who's rehearsing today?") },
+        title = { Text(stringResource(Res.string.attendance_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 for (member in members) {
@@ -62,8 +67,8 @@ internal fun AttendanceDialog(
         confirmButton = {
             TextButton({
                 start(attendance.participants)
-            }, enabled = attendance.participants.isNotEmpty()) { Text("Start rehearsal") }
+            }, enabled = attendance.participants.isNotEmpty()) { Text(stringResource(Res.string.start_rehearsal)) }
         },
-        dismissButton = { TextButton(dismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(dismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

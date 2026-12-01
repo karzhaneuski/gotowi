@@ -9,6 +9,7 @@ import pl.gotowi.app.AppContainer
 import pl.gotowi.app.AppStores
 import pl.gotowi.data.storage.JsonPlanStorage
 import pl.gotowi.data.storage.browserTextStore
+import pl.gotowi.ui.onboarding.localizedDemoText
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -20,6 +21,7 @@ fun main() {
                     AppContainer(
                         JsonPlanStorage(browserTextStore("gotowi.plan")),
                         JsonPlanStorage(browserTextStore("gotowi.demo")),
+                        ::localizedDemoText,
                     )
                 AppStores(container, scope)
             }

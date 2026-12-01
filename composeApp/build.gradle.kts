@@ -98,6 +98,10 @@ android {
     }
 }
 
+compose.resources {
+    packageOfResClass = "pl.gotowi.resources"
+}
+
 compose.desktop {
     application {
         mainClass = "pl.gotowi.MainKt"

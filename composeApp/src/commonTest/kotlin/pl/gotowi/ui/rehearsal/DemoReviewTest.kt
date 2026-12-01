@@ -21,24 +21,31 @@ class DemoReviewTest {
 
     @Test
     fun summaryCountsEachQuestionOnceAndGroupsAllThreeAgreementOutcomes() {
-        assertEquals("2 different answers · 1 unsure · 4 agreed", outcomeCounts(outcomes).label())
+        assertEquals(OutcomeCounts(2, 1, 4), outcomeCounts(outcomes))
         val everyBadge = OutcomeType.entries.map { outcomes.first().copy(type = it) }
         assertEquals(OutcomeCounts(1, 1, 3, differedFromPlan = 1, missingFromPlan = 1), outcomeCounts(everyBadge))
     }
 
     @Test
     fun consequencesUseTheMembersWhoSplitOrDidNotKnowAndTheQuestionTopic() {
-        fun line(topic: QuestionTopic) = consequence(outcomes.single { it.question.topic == topic }, members, null)
+        fun line(topic: QuestionTopic) = consequence(outcomes.single { it.question.topic == topic }, members, FORMER)
+        val split = Consequence.Kind.SPLIT
         assertEquals(
-            "Today Anna and Piotr would wait in different places.",
+            Consequence(split, QuestionTopic.MEETING_POINT_NEAR_HOME, listOf("Anna", "Piotr")),
             line(QuestionTopic.MEETING_POINT_NEAR_HOME),
         )
-        assertEquals("Today Anna and Piotr would call different contacts.", line(QuestionTopic.OUTSIDE_TOWN_CONTACT))
-        assertEquals("Zosia wouldn't know where to go.", line(QuestionTopic.NEAREST_SHELTER))
+        assertEquals(
+            Consequence(split, QuestionTopic.OUTSIDE_TOWN_CONTACT, listOf("Anna", "Piotr")),
+            line(QuestionTopic.OUTSIDE_TOWN_CONTACT),
+        )
+        val unsureLine = Consequence(Consequence.Kind.UNSURE, QuestionTopic.NEAREST_SHELTER, listOf("Zosia"))
+        assertEquals(unsureLine, line(QuestionTopic.NEAREST_SHELTER))
         assertNull(line(QuestionTopic.PET_CARETAKER))
         val unsure = outcomes.single { it.question.topic == QuestionTopic.NEAREST_SHELTER }
         val renamed = members.map { it.copy(name = "Guest ${it.name}") }
-        assertEquals("Guest Zosia wouldn't know where to go.", consequence(unsure, renamed, null))
+        assertEquals(listOf("Guest Zosia"), consequence(unsure, renamed, FORMER)?.people)
+        val withoutZosia = members.filterNot { it.name == "Zosia" }
+        assertEquals(listOf(FORMER), consequence(unsure, withoutZosia, FORMER)?.people)
     }
 
     @Test
@@ -61,5 +68,9 @@ class DemoReviewTest {
         val after = resolved.copy(rehearsals = resolved.rehearsals + next)
         assertEquals(OutcomeCounts(0, 0, 7), outcomeCounts(next.outcomes))
         assertEquals(93, scorer.score(after, now).total)
+    }
+
+    private companion object {
+        const val FORMER = "Former member"
     }
 }

@@ -6,14 +6,18 @@ import kotlin.test.assertEquals
 
 /**
  * Compose for Web draws text with its bundled default font, which lacks symbols such as ✓ and →
- * (they render as empty boxes). UI code may only use the non-ASCII characters verified in the browser;
- * anything else should be an icon.
+ * (they render as empty boxes). UI code and string resources may only use the non-ASCII characters
+ * verified in the browser; anything else should be an icon.
  */
 class WebGlyphTest {
-    private val verified = "·’—…ąćęłńóśźżĄĆĘŁŃÓŚŹŻ".toSet()
+    private val polish = "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"
+    private val punctuation = "·’—…"
+    private val verified = (polish + punctuation).toSet()
+
+    private fun unsupported(text: String) = text.filter { it.code > 0x7F && it !in verified }
 
     @Test
-    fun uiStringsUseOnlyGlyphsTheWebFontRenders() {
+    fun kotlinSourcesUseOnlyGlyphsTheWebFontRenders() {
         val offending =
             File("src/commonMain/kotlin")
                 .walk()
@@ -21,16 +25,22 @@ class WebGlyphTest {
                 .flatMap { file ->
                     file.readLines().withIndex().mapNotNull { (index, line) ->
                         val code = line.trim()
-                        if (code.startsWith("*") ||
-                            code.startsWith("/*") ||
-                            code.startsWith("//")
-                        ) {
-                            return@mapNotNull null
-                        }
-                        val unsupported = code.filter { it.code > 0x7F && it !in verified }
-                        if (unsupported.isEmpty()) null else "${file.name}:${index + 1} '$unsupported'"
+                        val comment = code.startsWith("*") || code.startsWith("/*") || code.startsWith("//")
+                        val bad = if (comment) "" else unsupported(code)
+                        if (bad.isEmpty()) null else "${file.name}:${index + 1} '$bad'"
                     }
                 }.toList()
+        assertEquals(emptyList(), offending)
+    }
+
+    @Test
+    fun stringResourcesUseOnlyGlyphsTheWebFontRenders() {
+        val offending =
+            ResourceFiles.languages.flatMap { (language, file) ->
+                ResourceFiles.read(file).allTexts.mapNotNull { text ->
+                    unsupported(text).ifEmpty { null }?.let { "$language: '$it' in \"$text\"" }
+                }
+            }
         assertEquals(emptyList(), offending)
     }
 }
