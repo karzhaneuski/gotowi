@@ -3,6 +3,10 @@ package pl.gotowi.ui.rehearsal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -11,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import pl.gotowi.app.Screen
@@ -117,7 +122,7 @@ private fun MemberRow(
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Column(Modifier.weight(1.4f)) {
             Text(answer)
-            if (matches) Text("✓ matches plan", color = Pine, style = MaterialTheme.typography.labelMedium)
+            if (matches) MatchesPlan()
         }
     }
 }
@@ -140,5 +145,14 @@ private fun PlanChoices(
     }
     if (visible.size < options.size) {
         TextButton({ expanded = !expanded }) { Text(if (expanded) "Show fewer options" else "Choose another answer") }
+    }
+}
+
+/** Drawn as a vector icon: the check glyph is missing from the default web font. */
+@Composable
+private fun MatchesPlan() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(Icons.Default.Check, contentDescription = null, tint = Pine, modifier = Modifier.size(16.dp))
+        Text("matches plan", color = Pine, style = MaterialTheme.typography.labelMedium)
     }
 }

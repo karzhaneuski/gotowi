@@ -146,15 +146,25 @@ The task counts nonblank, noncomment Kotlin lines in each source set.
 
 | Source set | LOC | Compiled for |
 |---|---:|---|
-| commonMain | 2,924 | All targets |
+| commonMain | 2,936 | All targets |
 | nonWebMain | 41 | Android and desktop file storage |
 | androidMain | 29 | Android |
 | jvmMain | 22 | Desktop |
 | wasmJsMain | 54 | Web |
 | commonTest | 1,263 | Shared tests |
 | nonWebTest | 52 | File-storage tests |
+| jvmTest | 23 | Web-font glyph guard (reads sources on the JVM) |
 
-Of 3,070 production lines, 95.2% are shared by all three targets. Including `nonWebMain`, 96.6% are shared by Android and desktop. Browser-specific code accounts for 1.8%.
+| Shared-code figure | Lines | Share |
+|---|---:|---:|
+| `commonMain` / all production code | 2,936 / 3,082 | **95.3%** |
+| `commonMain` + `nonWebMain` (shared by Android and desktop) / all production code | 2,977 / 3,082 | **96.6%** |
+| `wasmJsMain` (browser only) / all production code | 54 / 3,082 | 1.8% |
+
+`nonWebMain` is an intermediate source set that `androidMain` and `jvmMain` both depend on. It holds the
+code that needs a real file system (`FileTextStore`, atomic write-then-move via kotlinx-io, and
+`fileAppContainer`), so `commonMain` stays free of file I/O and the web target plugs in a
+`localStorage`-backed `TextStore` instead.
 
 ## Testing
 
@@ -178,6 +188,16 @@ Full check run before every commit:
 ```
 
 Code style is enforced by ktlint (`ktlint_official`); `./gradlew ktlintFormat` fixes most issues.
+
+## Known limitations
+
+- **Web accessibility tree may lag behind screen transitions.** Compose for Web draws to a canvas and
+  mirrors semantics into a hidden DOM tree; after a screen change, screen readers may briefly announce
+  the previous screen. This is a Compose for Web limitation, not app logic.
+- **Web font coverage.** The browser build uses Compose's bundled default font. Polish letters and the
+  punctuation used in the UI (`·`, `’`, `—`, `…`) render; symbols such as `✓`, `→` and emoji do not, so the
+  UI draws icons instead (guarded by `WebGlyphTest`). Emoji typed by the user would show as empty boxes.
+- **Android has been tested on the emulator only**, not on physical devices.
 
 ## License
 
