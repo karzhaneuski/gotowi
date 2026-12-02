@@ -128,7 +128,7 @@ class LanguageIntegrationTest {
         }
 
     @Test
-    fun languageSwitchBecomesAvailableAfterTheSavedChoiceLoads() =
+    fun languageChoiceDuringStartupIsAppliedAfterTheStoredLanguageLoads() =
         runTest {
             val release = CompletableDeferred<String>()
             val delayed =
@@ -140,10 +140,33 @@ class LanguageIntegrationTest {
             app.session.chooseLanguage("en")
             release.complete("pl")
             testScheduler.runCurrent()
-            assertEquals("pl", app.session.language)
+            assertEquals("en", app.session.language)
             assertIs<Screen.Welcome>(app.navigator.screen)
-            app.session.chooseLanguage("en")
             assertEquals("en", preference.read())
+        }
+
+    @Test
+    fun languageChoiceDuringSaveIsAppliedAfterThePlanIsWritten() =
+        runTest {
+            val release = CompletableDeferred<Unit>()
+            val delayed =
+                object : PlanStorage by household {
+                    override suspend fun save(plan: Plan) {
+                        release.await()
+                        household.save(plan)
+                    }
+                }
+            val session = AppStores(AppContainer(delayed, demo, preference), this).session
+            session.save(Fixtures.completePlan) {}
+            assertTrue(session.busy)
+            session.chooseLanguage("pl")
+            assertNull(preference.read())
+
+            release.complete(Unit)
+            testScheduler.runCurrent()
+            assertEquals(PlanLoadResult.Loaded(Fixtures.completePlan), household.load())
+            assertEquals("pl", preference.read())
+            assertEquals("pl", session.language)
         }
 
     @Test

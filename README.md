@@ -36,7 +36,7 @@ Poland’s safety guide asks households to write down contact details and choose
 
 ## Download
 
-Look for `composeApp-debug.apk` (Android) and `Gotowi-1.0.0.dmg` (Apple silicon Mac) when **v1.0.0** is published. [GitHub Releases →](https://github.com/karzhaneuski/gotowi/releases)
+The **v1.0.0** assets are `composeApp-debug.apk` for Android and `Gotowi-1.0.0.dmg` for Apple silicon Macs. [GitHub Releases →](https://github.com/karzhaneuski/gotowi/releases)
 
 Both builds are unsigned for distribution. The APK uses Android’s debug key. The Mac app is ad hoc signed and has no Apple notarization.
 
@@ -99,27 +99,28 @@ flowchart TB
 
 | Source set | Kotlin lines | Compiles for |
 |---|---:|---|
-| `commonMain` | 3,545 | All four platforms |
+| `commonMain` | 3,547 | All four platforms |
 | `nonWebMain` | 43 | Android, iOS and Desktop |
 | `jvmAndAndroidMain` | 5 | Android and Desktop |
 | `androidMain` | 50 | Android |
 | `iosMain` | 47 | iOS |
 | `jvmMain` | 37 | Desktop |
 | `wasmJsMain` | 78 | Web |
-| **Production total** | **3,805** | |
-| `commonTest` / `nonWebTest` / `jvmTest` | 1,656 / 52 / 208 | **1,916 test lines** |
+| **Production total** | **3,807** | |
+| `commonTest` / `nonWebTest` / `jvmTest` | 1,693 / 52 / 208 | **1,953 test lines** |
 
 ## Testing
 
-**117 tests on the JVM and 108 on the native iOS simulator** cover rehearsal outcomes, resolution, readiness scoring, reducers and persistence. The JVM suite also checks translations, demo language and web font coverage.
+**119 tests on the JVM and 110 on the native iOS simulator** cover rehearsal outcomes, resolution, readiness scoring, reducers and persistence. The JVM suite also checks translations, demo language and web font coverage.
 
 ```bash
 ./gradlew clean :composeApp:jvmTest :composeApp:assembleDebug ktlintCheck
+./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64  # Apple silicon Mac
 ./gradlew :composeApp:iosSimulatorArm64Test   # Apple silicon Mac with an iOS simulator
 ./gradlew :composeApp:koverHtmlReport
 ```
 
-Open `composeApp/build/reports/kover/html/index.html` for line coverage. CI also links the iOS simulator framework and builds the production Web bundle.
+On headless Linux, run `xvfb-run -a ./gradlew :composeApp:jvmTest`. CI uses this virtual display for the Compose resource tests. Open `composeApp/build/reports/kover/html/index.html` for line coverage.
 
 ## Run locally
 
@@ -128,10 +129,21 @@ Use **JDK 21** for Gradle and the checked-in wrapper. On macOS with Homebrew, ru
 | Platform | Run |
 |---|---|
 | **Android** | Connect a device or start an emulator (Android 8.0 / API 26 or later). Run `./gradlew :composeApp:installDebug`, then open **Gotowi** from the launcher. |
-| **iOS simulator** | On an Apple silicon Mac with Xcode and an iOS runtime installed, open `iosApp/iosApp.xcodeproj`. Select the **iosApp** scheme and an iPhone simulator running iOS 17.2 or later. Press **⌘R**. The simulator can use an empty signing team. |
+| **iOS simulator** | On an Apple silicon Mac with Xcode and an iOS runtime installed, open `iosApp/iosApp.xcodeproj`. Select the **iosApp** scheme and an iPhone simulator running iOS 17.2 or later, leave the signing team empty and press **⌘R**. To build just the shared framework, run `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64`. |
 | **Physical iPhone** | Connect and trust an iPhone running iOS 17.2 or later. Enable Developer Mode. Add your Apple account in Xcode. Under **iosApp → Signing & Capabilities**, enable automatic signing and select your **Personal Team**. Supply a unique bundle ID if prompted, select the iPhone and press **⌘R**. |
-| **Desktop** | Run `./gradlew :composeApp:run` to open the JVM app. To build a macOS DMG, use Temurin JDK 21 and run `./gradlew :composeApp:packageDmg`. |
-| **Web** | Run `./gradlew :composeApp:wasmJsBrowserDevelopmentRun` and open the URL Gradle prints in a browser with WasmGC support. For a static bundle, run `./gradlew :composeApp:wasmJsBrowserDistribution`. Output is in `composeApp/build/dist/wasmJs/productionExecutable/`. |
+| **Desktop** | Run `./gradlew :composeApp:run` to open the JVM app. Build the installer on its host OS with `./gradlew :composeApp:packageDmg` on macOS, `.\gradlew.bat :composeApp:packageMsi` on Windows, or `./gradlew :composeApp:packageDeb` on Linux. |
+| **Web** | Run `./gradlew :composeApp:wasmJsBrowserDevelopmentRun` and open the URL Gradle prints in a browser with WasmGC support. |
+
+**Desktop packaging** requires a full JDK 21. Compose uses `jlink` to assemble a bundled Java runtime and `jpackage` to build the installer. On macOS, the Compose packaging check rejects Homebrew’s `openjdk@21`. Set `JAVA_HOME` to a full Temurin 21 JDK to reproduce the release DMG. [Compose packaging reference](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html)
+
+**Serve the production Web bundle locally** from the repository root.
+
+```bash
+./gradlew :composeApp:wasmJsBrowserDistribution
+python3 -m http.server 8080 --bind 127.0.0.1 --directory composeApp/build/dist/wasmJs/productionExecutable
+```
+
+Open `http://127.0.0.1:8080/`. Opening `index.html` through `file://` prevents the browser from loading the Wasm modules.
 
 ## Localization
 

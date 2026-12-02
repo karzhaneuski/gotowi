@@ -111,7 +111,7 @@ private fun AppContent(store: AppStores) {
                         else -> null
                     }
                 Masthead(back, label) {
-                    LanguageSwitch(!store.session.busy && store.session.error == null, store.session::chooseLanguage)
+                    LanguageSwitch(store.session.error == null, store.session::chooseLanguage)
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                     key(page.scrollKey()) {

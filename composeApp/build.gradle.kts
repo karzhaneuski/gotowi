@@ -15,6 +15,9 @@ plugins {
 kotlin {
     // Pinned so builds never pick up an unsupported host JDK (e.g. JDK 26).
     jvmToolchain(21)
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
     androidTarget()
     jvm()
@@ -89,7 +92,7 @@ android {
                 .get()
                 .toInt()
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = project.version.toString()
     }
     packaging {
         resources {
@@ -118,7 +121,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Gotowi"
-            packageVersion = "1.0.0"
+            packageVersion = project.version.toString()
         }
     }
 }

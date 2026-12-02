@@ -162,6 +162,23 @@ class ScreenStoreIntegrationTest {
     }
 
     @Test
+    fun queuedHouseholdSaveFinishesBeforeOpeningDemo() =
+        runTest {
+            val session = AppStores(AppContainer(storage, demo) { sampleDemoText }, this).session
+            val original = Fixtures.completePlan
+            val updated = original.copy(supplies = emptyList())
+            session.save(original) {
+                session.save(updated) {}
+                session.open(true)
+            }
+            testScheduler.runCurrent()
+            assertEquals(PlanLoadResult.Loaded(updated), storage.load())
+            assertTrue(session.demo)
+            assertEquals(sampleDemoText.household, session.plan.household.name)
+            assertEquals(PlanLoadResult.Loaded(session.plan), demo.load())
+        }
+
+    @Test
     fun busySaveSuppressesDuplicateAndStaleNavigation() =
         runTest {
             storage.save(Fixtures.completePlan)

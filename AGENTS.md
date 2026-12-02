@@ -15,6 +15,7 @@ The product and phase plan live in [SPEC.md](SPEC.md) — read it first.
   ```
 
 - Android SDK path goes in `local.properties` (`sdk.dir=...`, git-ignored) or `ANDROID_HOME`.
+- Use a full Temurin JDK 21 for macOS installer builds. See [Run locally](README.md#run-locally).
 
 ## Verify before every commit
 
@@ -27,7 +28,7 @@ Coverage: `./gradlew :composeApp:koverHtmlReport` → `composeApp/build/reports/
 
 ## Architecture rules
 
-- Kotlin Multiplatform + Compose Multiplatform; targets `androidTarget` and `jvm` (wasmJs planned).
+- Kotlin Multiplatform and Compose Multiplatform target Android (`androidTarget`), Desktop (`jvm`), iPhone (`iosArm64`), the Apple silicon iOS simulator (`iosSimulatorArm64`) and Web (`wasmJs`).
 - All domain logic, state management (MVI: State / Intent / reducer) and **all UI** live in `commonMain`.
   Platform source sets contain only entry points and storage-path / `PlanStorage` implementations.
 - Packages: `pl.gotowi.domain.*` (pure Kotlin, no Compose imports), `pl.gotowi.ui.*`, `pl.gotowi.data.*`.
@@ -39,7 +40,7 @@ Coverage: `./gradlew :composeApp:koverHtmlReport` → `composeApp/build/reports/
 
 - Official Kotlin coding conventions, enforced by ktlint (`ktlint_official`, see `.editorconfig`).
 - Small functions, small files, no god classes; prefer immutable data classes and sealed types.
-- Everything (code, UI strings, docs) in English.
+- Write code and documentation in English. Provide UI strings in the English and Polish resource sets.
 - Tests in `commonTest` with `kotlin.test`.
 
 ## Git

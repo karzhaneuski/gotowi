@@ -29,8 +29,9 @@ knowledge of the nearest shelter — and the plan must be REHEARSED with everyon
 
 ## Tech constraints
 
-- Kotlin Multiplatform + Compose Multiplatform, targets: `androidTarget` + `jvm` (Desktop).
-  Structure so that a `wasmJs` target can be added later (Phase 5) — keep platform code minimal and behind interfaces.
+- Kotlin Multiplatform and Compose Multiplatform target Android (`androidTarget`), Desktop (`jvm`),
+  iPhone (`iosArm64`), the Apple silicon iOS simulator (`iosSimulatorArm64`) and Web (`wasmJs`).
+  Keep platform code minimal and behind interfaces.
 - Maximize shared code: domain, comparison engine, scoring, state management (MVI: State / Intent / reducer,
   ViewModel-like store in `commonMain`), ALL UI in `commonMain`. Platform code only for file storage paths & app entry points.
 - Persistence: kotlinx.serialization JSON file via a `PlanStorage` interface (expect/actual or injected impl).
@@ -41,24 +42,23 @@ knowledge of the nearest shelter — and the plan must be REHEARSED with everyon
   (all 5 outcome types, edge cases: 1 member, member skipped, option deleted from plan after rehearsal).
 - Follow official Kotlin coding conventions; ktlint Gradle check.
   Code quality is 20% of the score — readable types, small functions, no god classes.
-- Everything (UI, code, README) in English.
+- Provide the UI in English and Polish. Write code and documentation in English.
 
-## Phases
+## Completed phases
 
-1. **Skeleton** — KMP project (Compose Multiplatform template layout: `composeApp` with
+1. [x] **Skeleton** — KMP project (Compose Multiplatform template layout: `composeApp` with
    `commonMain`/`androidMain`/`jvmMain`), MIT LICENSE, .gitignore, README skeleton, ktlint.
    App launches on Android and Desktop showing a placeholder.
-2. **Domain + engine** — models (Household, Member, Place with kind `NEAR_HOME` / `OUTSIDE_TOWN` / `SHELTER` / `OTHER`,
+2. [x] **Domain + engine** — models (Household, Member, Place with kind `NEAR_HOME` / `OUTSIDE_TOWN` / `SHELTER` / `OTHER`,
    Contact, Plan, Scenario, Question, Answer, RehearsalResult, SupplyItem), question set derived from the plan,
    comparison engine, readiness score, full `commonTest` coverage. No UI yet.
-3. **UI flows** — onboarding (create household & members), plan editor, rehearsal pass-and-play
+3. [x] **UI flows** — onboarding (create household & members), plan editor, rehearsal pass-and-play
    (hand-off screen between members that hides previous answers), reveal & resolve screen, readiness dashboard,
    plan card. Persist to JSON. Seed a demo household ("Kowalski family", 3 members + dog) for a 30-second demo.
-4. **Polish** — 3-day supply & evacuation-backpack checklist (simple, user-editable, no invented quantities —
+4. [x] **Polish** — 3-day supply & evacuation-backpack checklist (simple, user-editable, no invented quantities —
    label items as suggestions), empty/error states, accessibility (content descriptions, large text), Material 3 theme.
-5. **Stretch** (only if 1–4 are solid) — `wasmJs` target with in-memory or browser-storage `PlanStorage`,
-   so judges can try it from a link.
-6. **README** — what/why (cite the gov.pl guide), screenshots, architecture diagram, % shared code
+5. [x] **Web demo** — `wasmJs` target with browser storage and an in-memory fallback, published on GitHub Pages.
+6. [x] **README** — what/why (cite the gov.pl guide), screenshots, architecture diagram, % shared code
    (lines in `commonMain` vs platform source sets), step-by-step run instructions for EVERY target, how to run tests.
 
 Do not add AI features, network calls, analytics or accounts.

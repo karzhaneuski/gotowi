@@ -1,11 +1,14 @@
 package pl.gotowi.app
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 import pl.gotowi.domain.model.Plan
 import pl.gotowi.domain.storage.PlanLoadResult
@@ -22,8 +25,9 @@ class PlanSession(
     val plan get() = requireNotNull(currentPlan)
     private var demoSeedLanguage by mutableStateOf<String?>(null)
     val demo get() = demoSeedLanguage != null
-    var busy by mutableStateOf(false)
-        private set
+    private val ioMutex = Mutex()
+    private var pendingOperations by mutableIntStateOf(0)
+    val busy get() = pendingOperations > 0
     var error by mutableStateOf<Effect.ShowError?>(null)
         private set
 
@@ -45,7 +49,6 @@ class PlanSession(
         }
 
     fun chooseLanguage(tag: String) {
-        if (error != null) return
         runIO {
             val change = reduceLanguage(language, LanguageIntent.Choose(tag, demo))
             val effect = change.effect ?: return@runIO
@@ -115,8 +118,8 @@ class PlanSession(
     }
 
     fun resetUnreadable() {
-        if (error?.canReset != true) return
         runIO {
+            if (error?.canReset != true) return@runIO
             storage(Effect.Problem.RESET) { repository.clear() }
                 ?: return@runIO
             error = null
@@ -145,13 +148,12 @@ class PlanSession(
         }
 
     private fun runIO(action: suspend () -> Unit) {
-        if (busy) return
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            busy = true
+            pendingOperations++
             try {
-                action()
+                ioMutex.withLock { action() }
             } finally {
-                busy = false
+                pendingOperations--
             }
         }
     }
