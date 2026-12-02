@@ -18,6 +18,12 @@ kotlin {
 
     androidTarget()
     jvm()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "ComposeApp"
+            isStatic = true
+        }
+    }
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser {
@@ -32,10 +38,13 @@ kotlin {
     sourceSets {
         val nonWebMain by creating { dependsOn(commonMain.get()) }
         val nonWebTest by creating { dependsOn(commonTest.get()) }
-        androidMain.get().dependsOn(nonWebMain)
-        jvmMain.get().dependsOn(nonWebMain)
+        val jvmAndAndroidMain by creating { dependsOn(nonWebMain) }
+        androidMain.get().dependsOn(jvmAndAndroidMain)
+        jvmMain.get().dependsOn(jvmAndAndroidMain)
+        iosMain.get().dependsOn(nonWebMain)
         androidUnitTest.get().dependsOn(nonWebTest)
         jvmTest.get().dependsOn(nonWebTest)
+        iosTest.get().dependsOn(nonWebTest)
 
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -162,6 +171,6 @@ tasks.register("countLoc") {
         println("  ${"tests".padEnd(16)}${(locPerSourceSet.values.sum() - total).toString().padStart(7)}")
         println("Web-specific production code (wasmJsMain / all *Main): ${percent(production["wasmJsMain"] ?: 0)}%")
         println("Shared by all targets (commonMain / all *Main): ${percent(common)}%")
-        println("Shared by Android & Desktop ((commonMain + nonWebMain) / all *Main): ${percent(nonWeb)}%")
+        println("Shared by Android, Desktop & iOS ((commonMain + nonWebMain) / all *Main): ${percent(nonWeb)}%")
     }
 }

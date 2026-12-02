@@ -4,7 +4,7 @@ import kotlinx.io.files.Path
 import pl.gotowi.data.storage.FileTextStore
 import pl.gotowi.data.storage.JsonPlanStorage
 
-/** Creates the two independent file-backed plans for an Android or desktop installation. */
+/** Stores the household, demo and language preference in the platform's data directory. */
 fun fileAppContainer(directory: Path): AppContainer =
     AppContainer(
         JsonPlanStorage(FileTextStore(Path(directory, "plan.json"))),

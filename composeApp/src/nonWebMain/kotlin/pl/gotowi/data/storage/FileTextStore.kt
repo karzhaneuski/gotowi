@@ -2,6 +2,7 @@ package pl.gotowi.data.storage
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
 import kotlinx.io.files.FileSystem
@@ -14,7 +15,7 @@ import kotlinx.io.writeString
  * [TextStore] backed by a single file. Writes go to a sibling temp file that is then
  * atomically moved into place, so a crash mid-write never leaves a half-written plan.
  *
- * The platform only decides [path] (app files dir on Android, user home on Desktop).
+ * The platform supplies the storage [path].
  */
 class FileTextStore(
     private val path: Path,

@@ -22,3 +22,7 @@ Thumbs.db
 captures/
 *.apk
 *.aab
+
+# Xcode
+xcuserdata/
+DerivedData/
