@@ -24,8 +24,8 @@ Multiplatform codebase with Compose Multiplatform. 93% of the production code,
 UI included, lives in commonMain. A deterministic rehearsal engine classifies
 every answer into five outcomes, and the UI follows MVI with pure reducers.
 Storage uses kotlinx.serialization and kotlinx-io with atomic writes, and the
-interface is available in English and Polish. 117 tests run on the JVM and 108
-natively on iOS. I deliberately left out AI: in a safety tool, every result
-has to be predictable and explainable.
+interface is available in English and Polish. More than a hundred tests run
+both on the JVM and natively on iOS. I deliberately left out AI: in a safety
+tool, every result has to be predictable and explainable.
 
 Try it in your browser: https://karzhaneuski.github.io/gotowi/
